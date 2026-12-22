@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Học Kì 1 Lớp 5 - Thầy Rùa 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Nunito for friendly kids font -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+            background: linear-gradient(135deg, #87CEEB 0%, #E0F6FF 100%);
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        #ui-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
+            pointer-events: none; /* Allow clicking through to 3D scene */
+        }
+        .pointer-events-auto {
+            pointer-events: auto;
+        }
+        /* Cute 3D-style buttons */
+        .btn-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+        }
+        /* Glassmorphism panel */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border: 3px solid #fff;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+        /* Speech bubble tail */
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 14px 14px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        /* Custom scrollbar for options if needed on small screens */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="w-screen h-screen overflow-hidden">
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div id="ui-layer" class="flex flex-col justify-between p-2 sm:p-3.5 md:p-4">
+        
+        <!-- Top Header Bar (Compact for mobile/iPad) -->
+        <div class="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="glass-panel rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2">
+                <span class="text-lg sm:text-xl">🐢</span>
+                <div>
+                    <h1 class="text-xs sm:text-sm md:text-base font-black text-emerald-700 leading-tight">Lớp Học Thầy Rùa 3D</h1>
+                    <p class="text-[10px] sm:text-xs font-bold text-slate-500">Ôn tập HK1 • Lớp 5</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <div class="glass-panel rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3 sm:py-1.5 flex items-center gap-1">
+                    <span class="text-sm sm:text-base">⭐</span>
+                    <span id="score-display" class="font-black text-amber-600 text-xs sm:text-sm md:text-base">0</span>
+                </div>
+                <button id="btn-sound" onclick="toggleSound()" class="glass-panel btn-3d rounded-xl sm:rounded-2xl p-1.5 sm:p-2 text-sm sm:text-base leading-none" title="Bật/Tắt âm thanh">
+                    🔊
+                </button>
+                <button id="btn-home" onclick="showScreen('menu')" class="hidden glass-panel btn-3d rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-1.5 font-bold text-slate-700 text-xs sm:text-sm leading-none">
+                    🏠 Trang chủ
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Dynamic Content Area (Aligned to bottom on mobile/iPad so 3D Turtle is visible above) -->
+        <div class="flex-1 flex flex-col items-center justify-end pb-1 sm:pb-2 my-1">
+            
+            <!-- Teacher Turtle Speech Bubble (Compact) -->
+            <div id="turtle-bubble" class="speech-bubble relative bg-white rounded-2xl px-3.5 py-2 shadow-lg border-2 border-emerald-200 max-w-[90vw] sm:max-w-sm md:max-w-md text-center mb-2.5 sm:mb-3.5 animate-float pointer-events-auto cursor-pointer" onclick="interactWithTurtle()">
+                <p id="turtle-text" class="text-emerald-800 font-bold text-xs sm:text-sm leading-snug">
+                    Chào Kỳ Minh! Kéo chuột để xoay, hoặc chạm vào Thầy để trò chuyện nhé!
+                </p>
+            </div>
+
+            <!-- SCREEN 1: MAIN MENU (Compact Tabs) -->
+            <div id="screen-menu" class="glass-panel rounded-2xl sm:rounded-3xl p-3 sm:p-4 w-full max-w-sm sm:max-w-md md:max-w-lg pointer-events-auto">
+                <h2 class="text-center text-sm sm:text-base md:text-lg font-black text-sky-700 mb-2.5 sm:mb-3">Chọn Chế Độ Học Tập</h2>
+                
+                <div class="grid grid-cols-2 gap-2 sm:gap-2.5 mb-2.5 sm:mb-3">
+                    <button onclick="startMode('practice', 'congnghe')" class="btn-3d bg-gradient-to-b from-blue-400 to-blue-600 text-white rounded-xl sm:rounded-2xl p-2.5 sm:p-3 font-extrabold text-left flex items-center gap-2">
+                        <span class="text-xl sm:text-2xl bg-white/20 p-1.5 rounded-lg shrink-0">📱</span>
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm leading-tight truncate">Công Nghệ</div>
+                            <div class="text-[10px] sm:text-xs font-semibold opacity-90 truncate">Thiết kế, SĐT</div>
+                        </div>
+                    </button>
+
+                    <button onclick="startMode('practice', 'lsdl')" class="btn-3d bg-gradient-to-b from-amber-400 to-amber-600 text-white rounded-xl sm:rounded-2xl p-2.5 sm:p-3 font-extrabold text-left flex items-center gap-2">
+                        <span class="text-xl sm:text-2xl bg-white/20 p-1.5 rounded-lg shrink-0">📜</span>
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm leading-tight truncate">Lịch Sử & ĐL</div>
+                            <div class="text-[10px] sm:text-xs font-semibold opacity-90 truncate">Biển đảo, Triều</div>
+                        </div>
+                    </button>
+                </div>
+
+                <button onclick="startMode('exam', 'all')" class="w-full btn-3d bg-gradient-to-b from-emerald-500 to-emerald-700 text-white rounded-xl sm:rounded-2xl py-2.5 px-3 sm:py-3 sm:px-4 font-black text-xs sm:text-sm md:text-base flex items-center justify-center gap-2">
+                    <span class="text-base sm:text-lg">📝</span>
+                    LÀM BÀI THI THỬ (15 CÂU)
+                </button>
+            </div>
+
+            <!-- SCREEN 2: QUIZ / EXAM INTERFACE (Compact & Scrollable) -->
+            <div id="screen-quiz" class="hidden glass-panel rounded-2xl sm:rounded-3xl p-3 sm:p-4 w-full max-w-md sm:max-w-lg md:max-w-xl pointer-events-auto max-h-[52vh] sm:max-h-[55vh] overflow-y-auto">
+                <!-- Progress Bar & Info -->
+                <div class="flex justify-between items-center mb-1.5">
+                    <span id="quiz-badge" class="bg-sky-100 text-sky-700 text-[10px] sm:text-xs font-black px-2.5 py-0.5 rounded-full uppercase">Công nghệ</span>
+                    <span id="quiz-progress-text" class="text-xs sm:text-sm font-black text-slate-600">Câu 1 / 10</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-1.5 sm:h-2 mb-2.5 sm:mb-3 overflow-hidden">
+                    <div id="quiz-progress-bar" class="bg-emerald-500 h-1.5 sm:h-2 rounded-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+
+                <!-- Question Text -->
+                <h3 id="question-text" class="text-xs sm:text-sm md:text-base font-extrabold text-slate-800 mb-2.5 sm:mb-3 leading-snug">
+                    Nội dung câu hỏi sẽ hiển thị ở đây?
+                </h3>
+
+                <!-- Options Container -->
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
+                    <!-- Buttons injected by JS -->
+                </div>
+
+                <!-- Explanation Box (Only shown in Practice mode) -->
+                <div id="explanation-box" class="hidden mt-2.5 p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-200">
+                    <p id="explanation-title" class="font-black text-emerald-700 text-xs sm:text-sm mb-0.5">Chính xác!</p>
+                    <p id="explanation-text" class="text-slate-700 text-[11px] sm:text-xs font-semibold leading-snug"></p>
+                    <button id="btn-next-q" onclick="nextQuestion()" class="mt-2 w-full sm:w-auto btn-3d bg-emerald-500 text-white font-black px-4 py-1.5 rounded-lg text-xs sm:text-sm">
+                        Câu tiếp theo ➡️
+                    </button>
+                </div>
+            </div>
+
+            <!-- SCREEN 3: RESULT SCREEN (Compact) -->
+            <div id="screen-result" class="hidden glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 w-full max-w-xs sm:max-w-sm text-center pointer-events-auto">
+                <div id="result-emoji" class="text-4xl sm:text-5xl mb-1.5 animate-bounce">🏆</div>
+                <h2 id="result-title" class="text-lg sm:text-xl font-black text-emerald-700 mb-0.5">Hoàn Thành Xuất Sắc!</h2>
+                <p id="result-subtitle" class="text-xs sm:text-sm text-slate-600 font-bold mb-3">Kỳ Minh làm bài rất tốt!</p>
+                
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-xl p-2.5 sm:p-3 mb-3.5">
+                    <div class="text-[10px] sm:text-xs font-extrabold text-amber-600 uppercase">Điểm của bé</div>
+                    <div id="result-score" class="text-2xl sm:text-3xl font-black text-amber-500 my-0.5">10 / 10</div>
+                </div>
+
+                <div class="flex gap-2 justify-center">
+                    <button onclick="showScreen('menu')" class="flex-1 btn-3d bg-sky-500 text-white font-black px-3 py-2 rounded-xl text-xs sm:text-sm">
+                        🏠 Trang Chủ
+                    </button>
+                    <button onclick="retryMode()" class="flex-1 btn-3d bg-emerald-500 text-white font-black px-3 py-2 rounded-xl text-xs sm:text-sm">
+                        🔄 Làm Lại
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Bottom subtle hint -->
+        <div class="text-center text-[10px] sm:text-xs font-bold text-slate-600/80 hidden sm:block">
+            Mẹo: Chạm & kéo để xoay góc nhìn 3D xung quanh Thầy Rùa
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. QUESTION BANK (Extracted directly from your images!)
+           ========================================================= */
+        const questionBank = {
+            congnghe: [
+                {
+                    q: "Khi sử dụng công nghệ quá mức sẽ ảnh hưởng thế nào?",
+                    options: [
+                        "Giảm giao tiếp trực tiếp giữa người với người.",
+                        "Tăng khả năng giao tiếp trực tiếp.",
+                        "Giúp cơ thể luôn khỏe mạnh.",
+                        "Không có ảnh hưởng gì."
+                    ],
+                    correct: 0,
+                    explain: "Sử dụng công nghệ quá mức làm giảm giao tiếp trực tiếp giữa người với người và dễ gây lệ thuộc."
+                },
+                {
+                    q: "Sản phẩm công nghệ mang lại lợi ích gì?",
+                    options: [
+                        "Làm con người lười vận động.",
+                        "Giúp nâng cao năng suất lao động và chất lượng cuộc sống.",
+                        "Gây ô nhiễm không khí hoàn toàn.",
+                        "Làm tốn nhiều thời gian nghỉ ngơi."
+                    ],
+                    correct: 1,
+                    explain: "Sản phẩm công nghệ giúp nâng cao năng suất lao động và chất lượng cuộc sống của con người."
+                },
+                {
+                    q: "Mặt trái khi sử dụng các sản phẩm công nghệ là gì?",
+                    options: [
+                        "Cuộc sống tiện nghi hơn.",
+                        "Lệ thuộc vào sản phẩm công nghệ.",
+                        "Học tập nhanh hơn.",
+                        "Tiết kiệm sức lao động."
+                    ],
+                    correct: 1,
+                    explain: "Mặt trái khi sử dụng công nghệ là con người dễ bị lệ thuộc vào sản phẩm công nghệ."
+                },
+                {
+                    q: "Nhà bác học Tô-mát Ê-đi-xơn có đức tính đáng quý nào?",
+                    options: [
+                        "Dễ nản lòng khi thất bại.",
+                        "Kiên trì và ham tìm tòi, học hỏi.",
+                        "Chỉ làm việc một lần duy nhất.",
+                        "Không thích thử nghiệm."
+                    ],
+                    correct: 1,
+                    explain: "Tô-mát Ê-đi-xơn rất kiên trì và ham tìm tòi, học hỏi. Dù thất bại nhiều lần vẫn thử nghiệm đến khi thành công."
+                },
+                {
+                    q: "Có bao nhiêu bước chính để thiết kế một sản phẩm công nghệ?",
+                    options: ["2 bước", "3 bước", "4 bước", "5 bước"],
+                    correct: 2,
+                    explain: "Có 4 bước: (1) Hình thành ý tưởng; (2) Vẽ phác thảo & chọn vật liệu; (3) Làm sản phẩm mẫu; (4) Đánh giá & hoàn thiện."
+                },
+                {
+                    q: "Số điện thoại gọi Tổng đài Quốc gia bảo vệ trẻ em là số nào?",
+                    options: ["111", "112", "113", "115"],
+                    correct: 0,
+                    explain: "111: Bảo vệ trẻ em | 112: Cứu nạn | 113: Công an | 114: Cứu hỏa | 115: Cấp cứu y tế."
+                },
+                {
+                    q: "Số điện thoại gọi Cứu hỏa (phòng cháy chữa cháy) là?",
+                    options: ["112", "113", "114", "115"],
+                    correct: 2,
+                    explain: "Số 114 là số dịch vụ gọi cứu hỏa."
+                },
+                {
+                    q: "Số điện thoại gọi Cấp cứu y tế là số mấy?",
+                    options: ["111", "113", "114", "115"],
+                    correct: 3,
+                    explain: "Số 115 là số dịch vụ gọi cấp cứu y tế."
+                },
+                {
+                    q: "Khi đang cắm sạc pin điện thoại, em có nên tiếp tục sử dụng không?",
+                    options: [
+                        "Nên dùng bình thường.",
+                        "Không nên, vì có nguy cơ điện giật, cháy nổ và chai pin.",
+                        "Chỉ nên dùng để chơi game.",
+                        "Vừa sạc vừa dùng trong phòng tối."
+                    ],
+                    correct: 1,
+                    explain: "Không nên vừa sạc vừa dùng điện thoại vì có nguy cơ điện giật, cháy nổ, giảm tuổi thọ pin."
+                },
+                {
+                    q: "Khi nhận được cuộc gọi từ số lạ yêu cầu cung cấp thông tin cá nhân, em nên làm gì?",
+                    options: [
+                        "Cung cấp ngay cho họ.",
+                        "Không cung cấp thông tin, từ chối trả lời và báo cho bố mẹ biết.",
+                        "Gửi địa chỉ nhà nhưng không gửi số điện thoại.",
+                        "Hẹn gặp người lạ ngoài đường."
+                    ],
+                    correct: 1,
+                    explain: "Em tuyệt đối không cung cấp thông tin cá nhân cho người lạ để đảm bảo an toàn cho bản thân và gia đình."
+                }
+            ],
+            lsdl: [
+                {
+                    q: "Đặc điểm địa hình đất liền của nước ta là gì?",
+                    options: [
+                        "3/4 là đồi núi, 1/4 là đồng bằng.",
+                        "1/4 là đồi núi, 3/4 là đồng bằng.",
+                        "Hoàn toàn là đồng bằng.",
+                        "1/2 là đồi núi, 1/2 là sông ngòi."
+                    ],
+                    correct: 0,
+                    explain: "3/4 diện tích đất liền nước ta là đồi núi, 1/4 diện tích đất liền là đồng bằng."
+                },
+                {
+                    q: "Hai quần đảo lớn và quan trọng của Việt Nam ở Biển Đông là?",
+                    options: [
+                        "Cát Bà và Phú Quốc.",
+                        "Hoàng Sa và Trường Sa.",
+                        "Côn Đảo và Lý Sơn.",
+                        "Thổ Chu và Bạch Long Vĩ."
+                    ],
+                    correct: 1,
+                    explain: "Hai quần đảo lớn và quan trọng của Việt Nam ở Biển Đông là Hoàng Sa và Trường Sa."
+                },
+                {
+                    q: "Nhà nước Văn Lang ra đời vào khoảng thời gian nào?",
+                    options: [
+                        "Thế kỉ VII trước Công nguyên.",
+                        "Năm 938.",
+                        "Năm 1010.",
+                        "Thế kỉ XV."
+                    ],
+                    correct: 0,
+                    explain: "Nhà nước Văn Lang ra đời khoảng thế kỉ VII TCN, kinh đô ở Phong Châu (Phú Thọ), đứng đầu là Hùng Vương."
+                },
+                {
+                    q: "Đặc điểm của đất phù sa ở nước ta là gì?",
+                    options: [
+                        "Chua và nghèo mùn.",
+                        "Tơi xốp, màu mỡ, thuận lợi trồng lúa nước, rau đậu.",
+                        "Chỉ mọc được cây thông.",
+                        "Khô cằn và nhiều sỏi đá."
+                    ],
+                    correct: 1,
+                    explain: "Đất phù sa phân bố chủ yếu ở đồng bằng, tơi xốp, màu mỡ, thuận lợi trồng lúa nước, rau đậu."
+                },
+                {
+                    q: "Ai là người ban hành 'Chiếu dời đô' từ Hoa Lư ra thành Đại La (Thăng Long)?",
+                    options: [
+                        "Vua Hùng Vương.",
+                        "Vua Lý Thái Tổ.",
+                        "Trần Hưng Đạo.",
+                        "Lê Lợi."
+                    ],
+                    correct: 1,
+                    explain: "Vua Lý Thái Tổ ban hành Chiếu dời đô, mở ra thời kì phát triển mới của đất nước."
+                },
+                {
+                    q: "Cuộc khởi nghĩa Hai Bà Trưng diễn ra vào năm nào?",
+                    options: ["Năm 40 – 43", "Năm 248", "Năm 713 – 722", "Năm 938"],
+                    correct: 0,
+                    explain: "Khởi nghĩa Hai Bà Trưng: năm 40 - 43. (Bà Triệu: 248, Ngô Quyền: 938)."
+                },
+                {
+                    q: "Người chỉ huy quân dân ta chiến thắng trên sông Bạch Đằng năm 938 là?",
+                    options: ["Hai Bà Trưng", "Ngô Quyền", "Lý Thường Kiệt", "Khúc Thừa Dụ"],
+                    correct: 1,
+                    explain: "Năm 938 là chiến thắng của Ngô Quyền trên sông Bạch Đằng."
+                },
+                {
+                    q: "Ai là người chỉ huy quân dân nhà Trần chiến thắng trên sông Bạch Đằng năm 1288?",
+                    options: ["Lý Thường Kiệt", "Trần Hưng Đạo (Trần Quốc Tuấn)", "Lê Lợi", "Nguyễn Trãi"],
+                    correct: 1,
+                    explain: "Trần Hưng Đạo đã dùng kế sách đóng cọc gỗ xuống lòng sông, lợi dụng thủy triều để đánh bại quân giặc."
+                },
+                {
+                    q: "Trong kháng chiến chống quân Tống (1075 – 1077), Lý Thường Kiệt đã làm gì?",
+                    options: [
+                        "Chủ động tiến công căn cứ nhà Tống để chặn mũi nhọn và xây phòng tuyến sông Như Nguyệt.",
+                        "Rút lui lên núi.",
+                        "Cầu hòa ngay từ đầu.",
+                        "Dời đô về Hoa Lư."
+                    ],
+                    correct: 0,
+                    explain: "Lý Thường Kiệt chủ động đánh trước để chặn mũi nhọn của giặc và xây dựng phòng tuyến sông Như Nguyệt."
+                },
+                {
+                    q: "Dân cư ở nước ta phân bố như thế nào?",
+                    options: [
+                        "Đồng đều trên cả nước.",
+                        "Vùng đồng bằng, ven biển đông đúc; vùng đồi núi thưa thớt.",
+                        "Vùng đồi núi đông đúc hơn đồng bằng.",
+                        "Không có sự khác nhau giữa thành thị và nông thôn."
+                    ],
+                    correct: 1,
+                    explain: "Dân cư Việt Nam tập trung đông đúc ở vùng đồng bằng, ven biển và thưa thớt ở vùng đồi núi."
+                },
+                {
+                    q: "Việt Nam có bao nhiêu dân tộc cùng sinh sống?",
+                    options: ["45 dân tộc", "50 dân tộc", "54 dân tộc", "63 dân tộc"],
+                    correct: 2,
+                    explain: "Việt Nam có 54 dân tộc cùng sinh sống (Kinh, Tày, Thái, Mường, Khmer, Dao...)."
+                },
+                {
+                    q: "Khởi nghĩa Lam Sơn thắng lợi do Lê Lợi lãnh đạo có ý nghĩa gì?",
+                    options: [
+                        "Đánh đuổi quân Minh, khôi phục nền độc lập, mở ra thời kì phát triển mới.",
+                        "Giành lại vùng đất phía Bắc.",
+                        "Đánh bại quân Tống.",
+                        "Mở rộng thêm nhiều đảo mới."
+                    ],
+                    correct: 0,
+                    explain: "Khởi nghĩa Lam Sơn đánh đuổi quân Minh, khôi phục nền độc lập cho dân tộc."
+                }
+            ]
+        };
+
+        /* =========================================================
+           2. SOUND EFFECTS (Tone.js - no external URLs)
+           ========================================================= */
+        let soundEnabled = true;
+        const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease("C5", "8n", now);
+                    synth.triggerAttackRelease("E5", "8n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "4n", now + 0.2);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("E3", "8n", now);
+                    synth.triggerAttackRelease("D3", "4n", now + 0.15);
+                } else if (type === 'turtle') {
+                    synth.triggerAttackRelease("G4", "16n", now);
+                    synth.triggerAttackRelease("C5", "16n", now + 0.08);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease("C5", "8n", now);
+                    synth.triggerAttackRelease("E5", "8n", now + 0.12);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.24);
+                    synth.triggerAttackRelease("C6", "2n", now + 0.36);
+                }
+            } catch (e) {
+                console.warn("Audio error:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /* =========================================================
+           3. GAME STATE & UI LOGIC
+           ========================================================= */
+        let currentMode = 'practice'; // 'practice' or 'exam'
+        let currentSubject = 'congnghe';
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let totalScore = 0;
+        let examCorrectCount = 0;
+        let turtleAction = 'idle'; // 'idle', 'happy', 'sad', 'talk'
+        let turtleActionTimer = 0;
+
+        const turtleQuotes = [
+            "Cố lên Kỳ Minh ơi! Thầy tin con làm được!",
+            "Đọc kỹ đề bài trước khi chọn đáp án nhé!",
+            "Mỗi ngày ôn một chút, điểm 10 trong tầm tay!",
+            "Con có nhớ số điện thoại 111 là gì không? Tổng đài bảo vệ trẻ em đó!",
+            "Hoàng Sa và Trường Sa là của Việt Nam ta!"
+        ];
+
+        function setTurtleText(text, action = 'talk') {
+            document.getElementById('turtle-text').textContent = text;
+            turtleAction = action;
+            turtleActionTimer = action === 'happy' ? 2.5 : (action === 'sad' ? 1.5 : 1.0);
+        }
+
+        function interactWithTurtle() {
+            playSound('turtle');
+            const randomQuote = turtleQuotes[Math.floor(Math.random() * turtleQuotes.length)];
+            setTurtleText(randomQuote, 'happy');
+        }
+
+        function showScreen(screenName) {
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('btn-home').classList.toggle('hidden', screenName === 'menu');
+
+            if (screenName === 'menu') {
+                document.getElementById('screen-menu').classList.remove('hidden');
+                setTurtleText("Chào Kỳ Minh! Kéo chuột để xoay, hoặc chạm vào Thầy để trò chuyện nhé!", 'idle');
+            } else if (screenName === 'quiz') {
+                document.getElementById('screen-quiz').classList.remove('hidden');
+            } else if (screenName === 'result') {
+                document.getElementById('screen-result').classList.remove('hidden');
+            }
+        }
+
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startMode(mode, subject) {
+            playSound('click');
+            currentMode = mode;
+            currentSubject = subject;
+            currentIndex = 0;
+            examCorrectCount = 0;
+
+            if (subject === 'all') {
+                const combined = [
+                    ...questionBank.congnghe.map(q => ({ ...q, cat: 'Công nghệ' })),
+                    ...questionBank.lsdl.map(q => ({ ...q, cat: 'Lịch sử & Địa lí' }))
+                ];
+                currentQuestions = shuffleArray(combined).slice(0, 15);
+                setTurtleText("Chế độ Thi Thử bắt đầu! Hoàn thành 15 câu hỏi nhé!", 'talk');
+            } else {
+                const catName = subject === 'congnghe' ? 'Công nghệ' : 'Lịch sử & Địa lí';
+                currentQuestions = shuffleArray(questionBank[subject].map(q => ({ ...q, cat: catName })));
+                setTurtleText(`Cùng Thầy ôn tập môn ${catName} nào!`, 'talk');
+            }
+
+            showScreen('quiz');
+            renderQuestion();
+        }
+
+        function retryMode() {
+            startMode(currentMode, currentSubject);
+        }
+
+        function renderQuestion() {
+            const q = currentQuestions[currentIndex];
+            document.getElementById('quiz-badge').textContent = q.cat;
+            document.getElementById('quiz-progress-text').textContent = `Câu ${currentIndex + 1} / ${currentQuestions.length}`;
+            const percent = ((currentIndex + 1) / currentQuestions.length) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+            document.getElementById('question-text').textContent = q.q;
+            document.getElementById('explanation-box').classList.add('hidden');
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            // Shuffle options while keeping track of the correct one
+            const optionItems = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
+            const shuffledOpts = shuffleArray(optionItems);
+
+            const labels = ['A', 'B', 'C', 'D'];
+            shuffledOpts.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn btn-3d bg-white hover:bg-sky-50 border-2 border-slate-200 text-slate-800 rounded-xl p-2 sm:p-2.5 text-left font-bold text-xs sm:text-sm flex items-start gap-2 leading-tight";
+                btn.innerHTML = `
+                    <span class="bg-sky-100 text-sky-700 font-black rounded-md px-1.5 py-0.5 text-[10px] sm:text-xs shrink-0 mt-0.5">${labels[i]}</span>
+                    <span>${opt.text}</span>
+                `;
+                btn.onclick = () => handleAnswer(btn, opt.isCorrect, q.explain);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(clickedBtn, isCorrect, explainText) {
+            // Disable all buttons
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (isCorrect) {
+                playSound('correct');
+                clickedBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-800');
+                clickedBtn.classList.add('bg-emerald-500', 'border-emerald-600', 'text-white');
+                totalScore += 10;
+                examCorrectCount++;
+                document.getElementById('score-display').textContent = totalScore;
+                setTurtleText("Giỏi quá! Chính xác rồi!", 'happy');
+                spawnConfettiBurst(12);
+            } else {
+                playSound('wrong');
+                clickedBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-800');
+                clickedBtn.classList.add('bg-rose-500', 'border-rose-600', 'text-white');
+                setTurtleText("Ôi nhầm một chút rồi, cùng xem giải thích nhé!", 'sad');
+            }
+
+            if (currentMode === 'practice') {
+                const expBox = document.getElementById('explanation-box');
+                const expTitle = document.getElementById('explanation-title');
+                const expText = document.getElementById('explanation-text');
+                expTitle.textContent = isCorrect ? "🎉 Chính xác!" : "💡 Ghi nhớ nhé:";
+                expTitle.className = isCorrect ? "font-black text-emerald-700 text-xs sm:text-sm mb-0.5" : "font-black text-rose-600 text-xs sm:text-sm mb-0.5";
+                expBox.className = isCorrect
+                    ? "mt-2.5 p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-200"
+                    : "mt-2.5 p-2.5 rounded-xl bg-rose-50 border-2 border-rose-200";
+                expText.textContent = explainText;
+                expBox.classList.remove('hidden');
+            } else {
+                // In Exam mode, auto-advance after a short delay
+                setTimeout(() => {
+                    nextQuestion();
+                }, 900);
+            }
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            playSound('win');
+            showScreen('result');
+            const total = currentQuestions.length;
+            const scoreOutOf10 = ((examCorrectCount / total) * 10).toFixed(1).replace('.0', '');
+            document.getElementById('result-score').textContent = `${examCorrectCount} / ${total} (${scoreOutOf10} điểm)`;
+
+            if (examCorrectCount / total >= 0.8) {
+                document.getElementById('result-emoji').textContent = "🏆";
+                document.getElementById('result-title').textContent = "Xuất Sắc Quá Kỳ Minh Ơi!";
+                document.getElementById('result-subtitle').textContent = "Con đã nắm rất vững kiến thức Học kì 1 rồi!";
+                setTurtleText("Thầy tự hào về con lắm! Xứng đáng 10 điểm!", 'happy');
+                spawnConfettiBurst(40);
+            } else if (examCorrectCount / total >= 0.5) {
+                document.getElementById('result-emoji').textContent = "🌟";
+                document.getElementById('result-title').textContent = "Làm Tốt Lắm!";
+                document.getElementById('result-subtitle').textContent = "Ôn thêm một chút nữa là sẽ đạt điểm tối đa nhé!";
+                setTurtleText("Cố thêm một chút nữa là giỏi nhất lớp rồi!", 'happy');
+                spawnConfettiBurst(20);
+            } else {
+                document.getElementById('result-emoji').textContent = "💪";
+                document.getElementById('result-title').textContent = "Cố Gắng Lên Nào!";
+                document.getElementById('result-subtitle').textContent = "Hãy ôn lại bài cùng Thầy Rùa rồi thi lại nhé!";
+                setTurtleText("Đừng buồn nhé, làm lại cùng Thầy là nhớ ngay!", 'talk');
+            }
+        }
+
+        /* =========================================================
+           4. THREE.JS 3D SCENE (Thầy Rùa & Floating Island)
+           ========================================================= */
+        let scene, camera, renderer;
+        let turtleGroup, headGroup, islandGroup;
+        let clouds = [];
+        let confettiParticles = [];
+        let isDragging = false;
+        let previousMouseX = 0;
+        let targetRotationY = 0;
+        let currentRotationY = 0;
+        let clock = new THREE.Clock();
+
+        // Raycaster for clicking/tapping the 3D Turtle
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            // Camera positioned slightly elevated looking down at the turtle
+            const isMobilePortrait = window.innerHeight > window.innerWidth;
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            if (isMobilePortrait) {
+                camera.position.set(0, 2.2, 11.5);
+                camera.lookAt(0, -1.5, 0); // Push the island & turtle UP on portrait screens
+            } else {
+                camera.position.set(0, 3.0, 9.2);
+                camera.lookAt(0, -0.3, 0); // Push slightly UP on landscape/iPad
+            }
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff5e4, 0.9);
+            dirLight.position.set(5, 10, 6);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            // Build World
+            buildIsland();
+            buildTurtle();
+            buildClouds();
+
+            // Event Listeners for interaction & resize
+            window.addEventListener('resize', onWindowResize);
+            container.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+            container.addEventListener('touchstart', onTouchStart, { passive: true });
+            window.addEventListener('touchmove', onTouchMove, { passive: true });
+            window.addEventListener('touchend', onPointerUp);
+
+            animate();
+        }
+
+        function buildIsland() {
+            islandGroup = new THREE.Group();
+
+            // Grass top
+            const grassGeo = new THREE.CylinderGeometry(3.2, 3.0, 0.6, 24);
+            const grassMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.8 });
+            const grass = new THREE.Mesh(grassGeo, grassMat);
+            grass.position.y = -0.3;
+            grass.receiveShadow = true;
+            islandGroup.add(grass);
+
+            // Dirt bottom (cone)
+            const dirtGeo = new THREE.CylinderGeometry(2.9, 0.8, 1.8, 16);
+            const dirtMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.9 });
+            const dirt = new THREE.Mesh(dirtGeo, dirtMat);
+            dirt.position.y = -1.5;
+            islandGroup.add(dirt);
+
+            // Cute little tree on the left
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.15, 0.2, 1.2, 8),
+                new THREE.MeshStandardMaterial({ color: 0x78350f })
+            );
+            trunk.position.set(-2.0, 0.6, -1.0);
+            trunk.castShadow = true;
+            islandGroup.add(trunk);
+
+            const foliageMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+            const leaf1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), foliageMat);
+            leaf1.position.set(-2.0, 1.4, -1.0);
+            leaf1.castShadow = true;
+            islandGroup.add(leaf1);
+
+            // Small decorative flowers
+            const flowerColors = [0xf43f5e, 0xfbbf24, 0x38bdf8];
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2 + 0.3;
+                const radius = 2.1 + Math.random() * 0.5;
+                const flower = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(0.12, 0),
+                    new THREE.MeshStandardMaterial({ color: flowerColors[i % 3] })
+                );
+                flower.position.set(Math.cos(angle) * radius, 0.08, Math.sin(angle) * radius);
+                islandGroup.add(flower);
+            }
+
+            scene.add(islandGroup);
+        }
+
+        function buildTurtle() {
+            turtleGroup = new THREE.Group();
+            turtleGroup.position.set(0, 0.1, 0);
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.6 });
+            const shellMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 });
+            const bellyMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.7 });
+
+            // Shell (Domed top)
+            const shellGeo = new THREE.SphereGeometry(1.1, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+            const shell = new THREE.Mesh(shellGeo, shellMat);
+            shell.scale.set(1, 0.75, 1.15);
+            shell.position.y = 0.35;
+            shell.castShadow = true;
+            turtleGroup.add(shell);
+
+            // Shell rim
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.12, 8, 20), bellyMat);
+            rim.rotation.x = Math.PI / 2;
+            rim.scale.set(1, 1.15, 1);
+            rim.position.y = 0.35;
+            turtleGroup.add(rim);
+
+            // 4 Cute Legs
+            const legGeo = new THREE.CylinderGeometry(0.22, 0.25, 0.45, 10);
+            const legPositions = [
+                [-0.75, 0.2, 0.7], [0.75, 0.2, 0.7],
+                [-0.75, 0.2, -0.7], [0.75, 0.2, -0.7]
+            ];
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(legGeo, skinMat);
+                leg.position.set(...pos);
+                leg.castShadow = true;
+                turtleGroup.add(leg);
+            });
+
+            // Tail
+            const tail = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.45, 8), skinMat);
+            tail.rotation.x = -Math.PI / 2 - 0.3;
+            tail.position.set(0, 0.3, -1.3);
+            turtleGroup.add(tail);
+
+            // Head Group (for nodding/talking animations)
+            headGroup = new THREE.Group();
+            headGroup.position.set(0, 0.65, 1.15);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 16), skinMat);
+            head.castShadow = true;
+            headGroup.add(head);
+
+            // Eyes
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+            const eyeLeft = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), eyeMat);
+            eyeLeft.position.set(-0.2, 0.12, 0.42);
+            const eyeRight = eyeLeft.clone();
+            eyeRight.position.x = 0.2;
+            headGroup.add(eyeLeft, eyeRight);
+
+            // Teacher Glasses! (Cute round gold frames)
+            const glassMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 });
+            const lensL = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 8, 16), glassMat);
+            lensL.position.set(-0.2, 0.12, 0.45);
+            const lensR = lensL.clone();
+            lensR.position.x = 0.2;
+            const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6), glassMat);
+            bridge.rotation.z = Math.PI / 2;
+            bridge.position.set(0, 0.12, 0.45);
+            headGroup.add(lensL, lensR, bridge);
+
+            // Graduation Cap (Mũ Cử Nhân Thầy Rùa)
+            const capMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.6 });
+            const capBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.2, 16), capMat);
+            capBase.position.y = 0.42;
+            const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.05, 0.75), capMat);
+            capTop.position.y = 0.55;
+            capTop.rotation.y = Math.PI / 4;
+            const tassel = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+            tassel.position.set(0.35, 0.45, 0.15);
+            headGroup.add(capBase, capTop, tassel);
+
+            turtleGroup.add(headGroup);
+            islandGroup.add(turtleGroup);
+        }
+
+        function buildClouds() {
+            const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+            for (let i = 0; i < 4; i++) {
+                const cloud = new THREE.Group();
+                for (let j = 0; j < 3; j++) {
+                    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.5 + Math.random() * 0.25, 10, 10), cloudMat);
+                    puff.position.set((j - 1) * 0.55, Math.random() * 0.2, 0);
+                    cloud.add(puff);
+                }
+                cloud.position.set(-6 + i * 4, 2.5 + Math.random() * 2, -4 - Math.random() * 3);
+                clouds.push({ mesh: cloud, speed: 0.15 + Math.random() * 0.15 });
+                scene.add(cloud);
+            }
+        }
+
+        function spawnConfettiBurst(count) {
+            const colors = [0xf43f5e, 0xfbbf24, 0x38bdf8, 0x4ade80, 0xa855f7];
+            const geo = new THREE.BoxGeometry(0.12, 0.12, 0.04);
+            for (let i = 0; i < count; i++) {
+                const mat = new THREE.MeshBasicMaterial({ color: colors[Math.floor(Math.random() * colors.length)] });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(0, 2.0, 0.5);
+                const vx = (Math.random() - 0.5) * 6;
+                const vy = 3 + Math.random() * 4;
+                const vz = (Math.random() - 0.5) * 6;
+                confettiParticles.push({ mesh, vx, vy, vz, life: 2.0 });
+                scene.add(mesh);
+            }
+        }
+
+        /* =========================================================
+           5. INPUT & ANIMATION LOOP
+           ========================================================= */
+        function onPointerDown(e) {
+            isDragging = true;
+            previousMouseX = e.clientX;
+            checkTurtleClick(e.clientX, e.clientY);
+        }
+
+        function onTouchStart(e) {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                previousMouseX = e.touches[0].clientX;
+                checkTurtleClick(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }
+
+        function onPointerMove(e) {
+            if (!isDragging) return;
+            const deltaX = e.clientX - previousMouseX;
+            targetRotationY += deltaX * 0.01;
+            previousMouseX = e.clientX;
+        }
+
+        function onTouchMove(e) {
+            if (!isDragging || e.touches.length !== 1) return;
+            const deltaX = e.touches[0].clientX - previousMouseX;
+            targetRotationY += deltaX * 0.01;
+            previousMouseX = e.touches[0].clientX;
+        }
+
+        function onPointerUp() {
+            isDragging = false;
+        }
+
+        function checkTurtleClick(clientX, clientY) {
+            pointer.x = (clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const intersects = raycaster.intersectObjects(turtleGroup.children, true);
+            if (intersects.length > 0) {
+                interactWithTurtle();
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            const isMobilePortrait = window.innerHeight > window.innerWidth;
+            if (isMobilePortrait) {
+                camera.position.set(0, 2.2, 11.5);
+                camera.lookAt(0, -1.5, 0);
+            } else {
+                camera.position.set(0, 3.0, 9.2);
+                camera.lookAt(0, -0.3, 0);
+            }
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+
+            // Smooth island rotation
+            currentRotationY += (targetRotationY - currentRotationY) * 0.1;
+            islandGroup.rotation.y = currentRotationY;
+
+            // Gentle floating island
+            islandGroup.position.y = Math.sin(elapsed * 1.2) * 0.1;
+
+            // Turtle Animations
+            if (turtleActionTimer > 0) {
+                turtleActionTimer -= delta;
+                if (turtleActionTimer <= 0) turtleAction = 'idle';
+            }
+
+            if (turtleAction === 'happy') {
+                turtleGroup.position.y = 0.1 + Math.abs(Math.sin(elapsed * 10)) * 0.45;
+                headGroup.rotation.x = Math.sin(elapsed * 12) * 0.15;
+                headGroup.rotation.z = Math.sin(elapsed * 10) * 0.1;
+            } else if (turtleAction === 'sad') {
+                turtleGroup.position.y = 0.1;
+                headGroup.rotation.z = Math.sin(elapsed * 18) * 0.18;
+                headGroup.rotation.x = 0.2;
+            } else {
+                // Idle gentle breathing
+                turtleGroup.position.y = 0.1;
+                headGroup.rotation.x = Math.sin(elapsed * 2) * 0.06;
+                headGroup.rotation.z = 0;
+            }
+
+            // Drift clouds
+            clouds.forEach(c => {
+                c.mesh.position.x += c.speed * delta;
+                if (c.mesh.position.x > 10) c.mesh.position.x = -10;
+            });
+
+            // Update confetti particles
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.vy -= 9.8 * delta; // gravity
+                p.mesh.position.x += p.vx * delta;
+                p.mesh.position.y += p.vy * delta;
+                p.mesh.position.z += p.vz * delta;
+                p.mesh.rotation.x += 5 * delta;
+                p.mesh.rotation.y += 5 * delta;
+                p.life -= delta;
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    confettiParticles.splice(i, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function() {
+            initThreeJS();
+        };
+    </script>
+</body>
+</html>
