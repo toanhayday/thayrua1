@@ -1,1009 +1,1520 @@
+```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ôn Tập Học Kì 1 Lớp 5 - Thầy Rùa 3D</title>
+    <title>Học Cùng Thầy Rùa - Ôn Tập Công Nghệ Lớp 5 HKI</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js -->
+    <!-- Three.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Tone.js for sound effects -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <!-- Google Fonts: Nunito for friendly kids font -->
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Google Font: Nunito (hỗ trợ tiếng Việt rất đẹp và thân thiện với trẻ em) -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Nunito', sans-serif;
             margin: 0;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #bae6fd 0%, #e0f2fe 50%, #dcfce7 100%);
+            min-height: 100vh;
+        }
+        #three-container {
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            border-radius: 1.5rem;
             overflow: hidden;
-            user-select: none;
-            background: linear-gradient(135deg, #87CEEB 0%, #E0F6FF 100%);
         }
-        #canvas-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 1;
+        .bubble-btn {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
         }
-        #ui-layer {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 10;
-            pointer-events: none; /* Allow clicking through to 3D scene */
+        .bubble-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 rgba(0, 0, 0, 0.15);
         }
-        .pointer-events-auto {
-            pointer-events: auto;
+        .bubble-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
         }
-        /* Cute 3D-style buttons */
-        .btn-3d {
-            transition: all 0.1s ease;
-            box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+        .speech-bubble {
+            position: relative;
+            background: #ffffff;
+            border-radius: 1.25rem;
+            border: 3px solid #22c55e;
+            box-shadow: 0 8px 20px rgba(34, 197, 94, 0.18);
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        .btn-3d:active {
-            transform: translateY(4px);
-            box-shadow: 0 1px 0 rgba(0,0,0,0.2);
-        }
-        /* Glassmorphism panel */
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(10px);
-            border: 3px solid #fff;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-        }
-        /* Speech bubble tail */
         .speech-bubble::after {
             content: '';
             position: absolute;
             bottom: -14px;
             left: 50%;
             transform: translateX(-50%);
-            border-width: 14px 14px 0;
+            border-width: 14px 12px 0;
             border-style: solid;
-            border-color: #ffffff transparent transparent transparent;
+            border-color: #22c55e transparent;
+            display: block;
+            width: 0;
         }
-        @keyframes float {
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes floatSlow {
             0%, 100% { transform: translateY(0px); }
             50% { transform: translateY(-6px); }
         }
         .animate-float {
-            animation: float 3s ease-in-out infinite;
+            animation: floatSlow 3.5s ease-in-out infinite;
         }
-        /* Custom scrollbar for options if needed on small screens */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #86efac;
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4ade80;
+        }
+        .blank-input {
+            border-bottom: 3px dashed #3b82f6;
+            background: #eff6ff;
+            color: #1e40af;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 0.5rem 0.5rem 0 0;
+            outline: none;
+            transition: all 0.2s;
+            min-width: 140px;
+        }
+        .blank-input:focus {
+            border-bottom-color: #2563eb;
+            background: #dbeafe;
+        }
     </style>
 </head>
-<body class="w-screen h-screen overflow-hidden">
+<body class="text-slate-800 selection:bg-green-200">
 
-    <!-- 3D Canvas Container -->
-    <div id="canvas-container"></div>
+    <!-- Thanh công cụ trên cùng -->
+    <header class="w-full max-w-7xl mx-auto px-4 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <button id="btn-home-nav" onclick="goHome()" class="bubble-btn bg-white hover:bg-green-50 text-green-700 font-extrabold px-4 py-2 rounded-2xl border-2 border-green-400 flex items-center gap-2 text-sm sm:text-base">
+                <span>🏠</span> Trang chủ
+            </button>
+            <div class="hidden sm:flex items-center gap-2 bg-white/80 px-4 py-2 rounded-2xl border-2 border-sky-200 font-bold text-sky-800 text-sm">
+                <span>📚</span> Công Nghệ Lớp 5 - HKI
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <div class="bg-amber-100 border-2 border-amber-300 text-amber-800 font-extrabold px-3 py-1.5 rounded-2xl text-sm flex items-center gap-1.5">
+                <span>⭐</span> <span id="global-stars">0</span> sao
+            </div>
+            <button id="btn-sound" onclick="toggleSound()" class="bubble-btn bg-white text-slate-700 font-bold px-3 py-1.5 rounded-2xl border-2 border-slate-300 text-sm flex items-center gap-1.5" title="Bật/Tắt âm thanh">
+                <span id="sound-icon">🔊</span> <span class="hidden sm:inline" id="sound-label">Âm thanh</span>
+            </button>
+        </div>
+    </header>
 
-    <!-- UI Overlay Layer -->
-    <div id="ui-layer" class="flex flex-col justify-between p-2 sm:p-3.5 md:p-4">
+    <!-- Bố cục chính: Desktop 2 cột (Thầy Rùa 3D bên trái, Bảng học tập bên phải), Mobile xếp dọc -->
+    <main class="w-full max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch min-h-[calc(100vh-80px)]">
         
-        <!-- Top Header Bar (Compact for mobile/iPad) -->
-        <div class="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 pointer-events-auto">
-            <div class="glass-panel rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2">
-                <span class="text-lg sm:text-xl">🐢</span>
-                <div>
-                    <h1 class="text-xs sm:text-sm md:text-base font-black text-emerald-700 leading-tight">Lớp Học Thầy Rùa 3D</h1>
-                    <p class="text-[10px] sm:text-xs font-bold text-slate-500">Ôn tập HK1 • Lớp 5</p>
+        <!-- Cột Trái: Khung 3D Thầy Rùa -->
+        <section class="lg:col-span-5 flex flex-col items-center justify-between gap-2 relative">
+            <!-- Bong bóng lời thoại của Thầy Rùa -->
+            <div id="teacher-speech" class="speech-bubble w-full max-w-md px-4 py-3 text-center text-sm sm:text-base font-bold text-emerald-900 z-10 min-h-[68px] flex items-center justify-center">
+                Xin chào em! Nhấn vào thầy để nghe lời khuyên học tốt nhé! 🐢✨
+            </div>
+
+            <!-- Canvas 3D Three.js -->
+            <div class="relative w-full h-[260px] sm:h-[340px] lg:h-[460px] rounded-3xl border-4 border-white shadow-xl bg-gradient-to-b from-sky-300 to-emerald-100 overflow-hidden">
+                <div id="three-container"></div>
+                <div class="absolute bottom-2 right-2 bg-white/80 backdrop-blur-sm text-xs font-bold text-emerald-800 px-3 py-1 rounded-full border border-emerald-200 pointer-events-none">
+                    👆 Chạm vào Thầy Rùa nhé!
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5 sm:gap-2">
-                <div class="glass-panel rounded-xl sm:rounded-2xl px-2.5 py-1 sm:px-3 sm:py-1.5 flex items-center gap-1">
-                    <span class="text-sm sm:text-base">⭐</span>
-                    <span id="score-display" class="font-black text-amber-600 text-xs sm:text-sm md:text-base">0</span>
-                </div>
-                <button id="btn-sound" onclick="toggleSound()" class="glass-panel btn-3d rounded-xl sm:rounded-2xl p-1.5 sm:p-2 text-sm sm:text-base leading-none" title="Bật/Tắt âm thanh">
-                    🔊
-                </button>
-                <button id="btn-home" onclick="showScreen('menu')" class="hidden glass-panel btn-3d rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-1.5 font-bold text-slate-700 text-xs sm:text-sm leading-none">
-                    🏠 Trang chủ
-                </button>
+            <!-- Gợi ý nhanh dưới sân vườn -->
+            <div class="w-full bg-white/80 rounded-2xl p-2.5 border-2 border-green-200 flex items-center justify-around text-xs sm:text-sm font-bold text-green-800">
+                <span>🎯 Đã ôn: <b id="stat-reviewed">0</b>/50</span>
+                <span>✏️ Điền từ: <b id="stat-fill25">0</b>/25</span>
+                <span>🏆 Đề thi: <b id="stat-exams">0</b>/10</span>
             </div>
-        </div>
+        </section>
 
-        <!-- Center Dynamic Content Area (Aligned to bottom on mobile/iPad so 3D Turtle is visible above) -->
-        <div class="flex-1 flex flex-col items-center justify-end pb-1 sm:pb-2 my-1">
-            
-            <!-- Teacher Turtle Speech Bubble (Compact) -->
-            <div id="turtle-bubble" class="speech-bubble relative bg-white rounded-2xl px-3.5 py-2 shadow-lg border-2 border-emerald-200 max-w-[90vw] sm:max-w-sm md:max-w-md text-center mb-2.5 sm:mb-3.5 animate-float pointer-events-auto cursor-pointer" onclick="interactWithTurtle()">
-                <p id="turtle-text" class="text-emerald-800 font-bold text-xs sm:text-sm leading-snug">
-                    Chào Kỳ Minh! Kéo chuột để xoay, hoặc chạm vào Thầy để trò chuyện nhé!
-                </p>
-            </div>
-
-            <!-- SCREEN 1: MAIN MENU (Compact Tabs) -->
-            <div id="screen-menu" class="glass-panel rounded-2xl sm:rounded-3xl p-3 sm:p-4 w-full max-w-sm sm:max-w-md md:max-w-lg pointer-events-auto">
-                <h2 class="text-center text-sm sm:text-base md:text-lg font-black text-sky-700 mb-2.5 sm:mb-3">Chọn Chế Độ Học Tập</h2>
+        <!-- Cột Phải: Khu vực trò chơi & bài học -->
+        <section class="lg:col-span-7 flex flex-col">
+            <div class="glass-card rounded-3xl p-4 sm:p-6 flex-1 flex flex-col justify-between min-h-[420px]">
                 
-                <div class="grid grid-cols-2 gap-2 sm:gap-2.5 mb-2.5 sm:mb-3">
-                    <button onclick="startMode('practice', 'congnghe')" class="btn-3d bg-gradient-to-b from-blue-400 to-blue-600 text-white rounded-xl sm:rounded-2xl p-2.5 sm:p-3 font-extrabold text-left flex items-center gap-2">
-                        <span class="text-xl sm:text-2xl bg-white/20 p-1.5 rounded-lg shrink-0">📱</span>
-                        <div class="min-w-0">
-                            <div class="text-xs sm:text-sm leading-tight truncate">Công Nghệ</div>
-                            <div class="text-[10px] sm:text-xs font-semibold opacity-90 truncate">Thiết kế, SĐT</div>
+                <!-- 1. MÀN HÌNH CHÍNH (HOME) -->
+                <div id="screen-home" class="flex flex-col items-center justify-center text-center gap-5 my-auto py-4">
+                    <div class="inline-block bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold px-4 py-1.5 rounded-full text-xs sm:text-sm shadow">
+                        🌟 ÔN TẬP HỌC KÌ 1 • LỚP 5
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-black text-emerald-800 leading-tight drop-shadow-sm">
+                        Học Cùng Thầy Rùa<br>
+                        <span class="text-sky-600">Ôn Tập Công Nghệ Lớp 5 HKI</span>
+                    </h1>
+                    <p class="text-slate-600 font-semibold max-w-lg text-sm sm:text-base">
+                        Cùng thầy Rùa ôn luyện với <b>50 câu trắc nghiệm</b>, <b>25 câu điền chữ theo bài</b> và thử sức với <b>10 đề thi thử</b> có đếm giờ nhé!
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-2xl mt-2">
+                        <button onclick="startReviewMode()" class="bubble-btn bg-gradient-to-b from-emerald-400 to-emerald-600 text-white p-4 rounded-3xl border-b-4 border-emerald-700 flex flex-col items-center gap-1.5 text-center">
+                            <span class="text-3xl">🎯</span>
+                            <span class="text-base sm:text-lg font-black">Ôn 50 Câu</span>
+                            <span class="text-xs font-bold text-emerald-100">Trắc nghiệm & SVG</span>
+                        </button>
+                        <button onclick="openFill25Mode()" class="bubble-btn bg-gradient-to-b from-amber-400 to-orange-500 text-white p-4 rounded-3xl border-b-4 border-orange-700 flex flex-col items-center gap-1.5 text-center">
+                            <span class="text-3xl">✏️</span>
+                            <span class="text-base sm:text-lg font-black">Điền 25 Câu</span>
+                            <span class="text-xs font-bold text-amber-100">Luyện viết theo bài</span>
+                        </button>
+                        <button onclick="openExamMenu()" class="bubble-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white p-4 rounded-3xl border-b-4 border-blue-800 flex flex-col items-center gap-1.5 text-center">
+                            <span class="text-3xl">✍️</span>
+                            <span class="text-base sm:text-lg font-black">Thi 10 Đề</span>
+                            <span class="text-xs font-bold text-sky-100">Điền chữ • Đếm giờ</span>
+                        </button>
+                    </div>
+
+                    <!-- 4 Chủ đề trong đề cương -->
+                    <div class="w-full max-w-xl bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-3.5 text-left mt-2">
+                        <div class="font-extrabold text-amber-800 text-sm mb-2">📖 Nội dung bám sát 4 bài trong đề cương:</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm font-bold text-slate-700">
+                            <div>✅ Bài 1: Vai trò của công nghệ</div>
+                            <div>✅ Bài 2: Nhà sáng chế</div>
+                            <div>✅ Bài 3: Tìm hiểu thiết kế</div>
+                            <div>✅ Bài 4: Sử dụng điện thoại</div>
                         </div>
-                    </button>
+                    </div>
+                </div>
 
-                    <button onclick="startMode('practice', 'lsdl')" class="btn-3d bg-gradient-to-b from-amber-400 to-amber-600 text-white rounded-xl sm:rounded-2xl p-2.5 sm:p-3 font-extrabold text-left flex items-center gap-2">
-                        <span class="text-xl sm:text-2xl bg-white/20 p-1.5 rounded-lg shrink-0">📜</span>
-                        <div class="min-w-0">
-                            <div class="text-xs sm:text-sm leading-tight truncate">Lịch Sử & ĐL</div>
-                            <div class="text-[10px] sm:text-xs font-semibold opacity-90 truncate">Biển đảo, Triều</div>
+                <!-- 2. MÀN HÌNH ÔN TẬP 50 CÂU -->
+                <div id="screen-review" class="hidden flex-col h-full justify-between gap-4">
+                    <!-- Header câu hỏi -->
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span id="rev-topic" class="bg-emerald-100 text-emerald-800 font-extrabold px-3 py-1 rounded-full text-xs sm:text-sm border border-emerald-300">
+                                Bài 1: Vai trò của công nghệ
+                            </span>
+                            <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+                                <span class="bg-orange-100 text-orange-700 px-3 py-1 rounded-full border border-orange-300">🔥 Chuỗi: <span id="rev-streak">0</span></span>
+                                <span class="bg-sky-100 text-sky-800 px-3 py-1 rounded-full border border-sky-300">Điểm: <span id="rev-score">0</span></span>
+                            </div>
                         </div>
-                    </button>
+                        <!-- Thanh tiến độ -->
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden mb-3">
+                            <div id="rev-progress-bar" class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full transition-all duration-300" style="width: 2%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+                            <span>Câu <b id="rev-index" class="text-emerald-700 text-sm">1</b> / 50</span>
+                            <button onclick="resetReviewConfirm()" class="text-rose-500 hover:underline">Làm lại từ đầu</button>
+                        </div>
+
+                        <!-- Biểu tượng SVG (nếu có) -->
+                        <div id="rev-svg-box" class="hidden justify-center my-2 p-3 bg-slate-50 border-2 border-slate-200 rounded-2xl"></div>
+
+                        <!-- Nội dung câu hỏi -->
+                        <h2 id="rev-question" class="text-lg sm:text-xl font-extrabold text-slate-800 leading-snug bg-sky-50/70 p-4 rounded-2xl border-2 border-sky-100">
+                            Đang tải câu hỏi...
+                        </h2>
+                    </div>
+
+                    <!-- Các đáp án -->
+                    <div id="rev-options" class="grid grid-cols-1 gap-2.5 my-2"></div>
+
+                    <!-- Phản hồi / Giải thích -->
+                    <div id="rev-feedback" class="hidden p-3.5 rounded-2xl text-sm sm:text-base font-bold border-2"></div>
+
+                    <!-- Nút điều hướng -->
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                        <button onclick="prevReviewQuestion()" id="btn-rev-prev" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold px-4 py-2.5 rounded-2xl border-2 border-slate-300 text-sm">
+                            ⬅ Câu trước
+                        </button>
+                        <button onclick="nextReviewQuestion()" id="btn-rev-next" class="bubble-btn bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-6 py-2.5 rounded-2xl border-b-4 border-emerald-700 text-sm sm:text-base">
+                            Câu tiếp theo ➡
+                        </button>
+                    </div>
                 </div>
 
-                <button onclick="startMode('exam', 'all')" class="w-full btn-3d bg-gradient-to-b from-emerald-500 to-emerald-700 text-white rounded-xl sm:rounded-2xl py-2.5 px-3 sm:py-3 sm:px-4 font-black text-xs sm:text-sm md:text-base flex items-center justify-center gap-2">
-                    <span class="text-base sm:text-lg">📝</span>
-                    LÀM BÀI THI THỬ (15 CÂU)
-                </button>
+                <!-- 2B. MÀN HÌNH 25 CÂU ĐIỀN VÀO CHỖ TRỐNG -->
+                <div id="screen-fill25" class="hidden flex-col h-full justify-between gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-black text-orange-700">✏️ 25 Câu Điền Vào Chỗ Trống</h2>
+                            <p class="text-xs font-bold text-slate-500">Chọn theo từng bài hoặc làm liền cả 25 câu để luyện viết tay nhé!</p>
+                        </div>
+                        <button onclick="goHome()" class="bubble-btn bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm">
+                            ⬅ Trang chủ
+                        </button>
+                    </div>
+
+                    <!-- Bộ lọc theo bài -->
+                    <div id="fill25-filters" class="flex flex-wrap gap-1.5">
+                        <!-- Render bằng JS -->
+                    </div>
+
+                    <!-- Danh sách câu hỏi -->
+                    <div id="fill25-list" class="flex flex-col gap-3 max-h-[340px] sm:max-h-[390px] overflow-y-auto pr-1">
+                        <!-- Render bằng JS -->
+                    </div>
+
+                    <!-- Kết quả chấm bài -->
+                    <div id="fill25-result-box" class="hidden p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-emerald-50 border-2 border-amber-300 text-center"></div>
+
+                    <!-- Nút hành động -->
+                    <div class="flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-slate-200">
+                        <button id="btn-submit-fill25" onclick="submitFill25()" class="bubble-btn bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black px-8 py-2.5 rounded-2xl border-b-4 border-orange-700 text-base">
+                            ✅ Chấm điểm ngay
+                        </button>
+                        <button id="btn-retry-fill25" onclick="retryFill25()" class="hidden bubble-btn bg-emerald-500 hover:bg-emerald-600 text-white font-black px-6 py-2.5 rounded-2xl border-b-4 border-emerald-700 text-base">
+                            🔄 Làm lại phần này
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. MENU CHỌN 10 ĐỀ THI -->
+                <div id="screen-exam-menu" class="hidden flex-col gap-4">
+                    <div class="text-center">
+                        <h2 class="text-2xl sm:text-3xl font-black text-sky-800">📝 Chọn Đề Thi Thử</h2>
+                        <p class="text-slate-600 font-semibold text-sm sm:text-base mt-1">
+                            Mỗi đề gồm các câu <b>điền chữ vào chỗ trống</b> giúp em luyện viết tay chuẩn xác cho bài thi HKI.
+                        </p>
+                    </div>
+
+                    <div id="exam-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mt-2">
+                        <!-- Render bằng JS -->
+                    </div>
+
+                    <div class="text-center mt-2">
+                        <button onclick="goHome()" class="bubble-btn bg-slate-200 text-slate-700 font-extrabold px-5 py-2.5 rounded-2xl border-2 border-slate-300 text-sm">
+                            ⬅ Quay lại trang chủ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. MÀN HÌNH LÀM ĐỀ THI ĐIỀN CHỮ -->
+                <div id="screen-exam" class="hidden flex-col h-full justify-between gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                        <div>
+                            <h2 id="exam-title" class="text-xl sm:text-2xl font-black text-sky-800">Đề số 1</h2>
+                            <p id="exam-subtitle" class="text-xs font-bold text-slate-500">Điền từ/cụm từ còn thiếu vào chỗ trống (___)</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="bg-rose-50 border-2 border-rose-200 text-rose-700 font-black px-3 py-1 rounded-xl text-xs sm:text-sm flex items-center gap-1">
+                                ⏱️ <span id="exam-timer">00:00</span>
+                            </div>
+                            <button onclick="openExamMenu()" class="bubble-btn bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm">
+                                Danh sách đề
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Danh sách câu hỏi điền chữ -->
+                    <div id="exam-questions-list" class="flex flex-col gap-3 max-h-[380px] sm:max-h-[430px] overflow-y-auto pr-1">
+                        <!-- Render bằng JS -->
+                    </div>
+
+                    <!-- Kết quả chấm bài -->
+                    <div id="exam-result-box" class="hidden p-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-sky-50 border-2 border-emerald-300 text-center"></div>
+
+                    <!-- Nút nộp bài / làm lại -->
+                    <div class="flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-slate-200">
+                        <button id="btn-submit-exam" onclick="submitExam()" class="bubble-btn bg-gradient-to-b from-sky-500 to-blue-600 text-white font-black px-8 py-3 rounded-2xl border-b-4 border-blue-800 text-base">
+                            ✅ Nộp bài & Chấm điểm
+                        </button>
+                        <button id="btn-retry-exam" onclick="retryCurrentExam()" class="hidden bubble-btn bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 py-3 rounded-2xl border-b-4 border-amber-600 text-base">
+                            🔄 Làm lại đề này
+                        </button>
+                    </div>
+                </div>
+
             </div>
+        </section>
+    </main>
 
-            <!-- SCREEN 2: QUIZ / EXAM INTERFACE (Compact & Scrollable) -->
-            <div id="screen-quiz" class="hidden glass-panel rounded-2xl sm:rounded-3xl p-3 sm:p-4 w-full max-w-md sm:max-w-lg md:max-w-xl pointer-events-auto max-h-[52vh] sm:max-h-[55vh] overflow-y-auto">
-                <!-- Progress Bar & Info -->
-                <div class="flex justify-between items-center mb-1.5">
-                    <span id="quiz-badge" class="bg-sky-100 text-sky-700 text-[10px] sm:text-xs font-black px-2.5 py-0.5 rounded-full uppercase">Công nghệ</span>
-                    <span id="quiz-progress-text" class="text-xs sm:text-sm font-black text-slate-600">Câu 1 / 10</span>
-                </div>
-                <div class="w-full bg-slate-200 rounded-full h-1.5 sm:h-2 mb-2.5 sm:mb-3 overflow-hidden">
-                    <div id="quiz-progress-bar" class="bg-emerald-500 h-1.5 sm:h-2 rounded-full transition-all duration-300" style="width: 10%"></div>
-                </div>
-
-                <!-- Question Text -->
-                <h3 id="question-text" class="text-xs sm:text-sm md:text-base font-extrabold text-slate-800 mb-2.5 sm:mb-3 leading-snug">
-                    Nội dung câu hỏi sẽ hiển thị ở đây?
-                </h3>
-
-                <!-- Options Container -->
-                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
-                    <!-- Buttons injected by JS -->
-                </div>
-
-                <!-- Explanation Box (Only shown in Practice mode) -->
-                <div id="explanation-box" class="hidden mt-2.5 p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-200">
-                    <p id="explanation-title" class="font-black text-emerald-700 text-xs sm:text-sm mb-0.5">Chính xác!</p>
-                    <p id="explanation-text" class="text-slate-700 text-[11px] sm:text-xs font-semibold leading-snug"></p>
-                    <button id="btn-next-q" onclick="nextQuestion()" class="mt-2 w-full sm:w-auto btn-3d bg-emerald-500 text-white font-black px-4 py-1.5 rounded-lg text-xs sm:text-sm">
-                        Câu tiếp theo ➡️
-                    </button>
-                </div>
-            </div>
-
-            <!-- SCREEN 3: RESULT SCREEN (Compact) -->
-            <div id="screen-result" class="hidden glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 w-full max-w-xs sm:max-w-sm text-center pointer-events-auto">
-                <div id="result-emoji" class="text-4xl sm:text-5xl mb-1.5 animate-bounce">🏆</div>
-                <h2 id="result-title" class="text-lg sm:text-xl font-black text-emerald-700 mb-0.5">Hoàn Thành Xuất Sắc!</h2>
-                <p id="result-subtitle" class="text-xs sm:text-sm text-slate-600 font-bold mb-3">Kỳ Minh làm bài rất tốt!</p>
-                
-                <div class="bg-amber-50 border-2 border-amber-200 rounded-xl p-2.5 sm:p-3 mb-3.5">
-                    <div class="text-[10px] sm:text-xs font-extrabold text-amber-600 uppercase">Điểm của bé</div>
-                    <div id="result-score" class="text-2xl sm:text-3xl font-black text-amber-500 my-0.5">10 / 10</div>
-                </div>
-
-                <div class="flex gap-2 justify-center">
-                    <button onclick="showScreen('menu')" class="flex-1 btn-3d bg-sky-500 text-white font-black px-3 py-2 rounded-xl text-xs sm:text-sm">
-                        🏠 Trang Chủ
-                    </button>
-                    <button onclick="retryMode()" class="flex-1 btn-3d bg-emerald-500 text-white font-black px-3 py-2 rounded-xl text-xs sm:text-sm">
-                        🔄 Làm Lại
-                    </button>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Bottom subtle hint -->
-        <div class="text-center text-[10px] sm:text-xs font-bold text-slate-600/80 hidden sm:block">
-            Mẹo: Chạm & kéo để xoay góc nhìn 3D xung quanh Thầy Rùa
-        </div>
-    </div>
+    <!-- Footer nhỏ -->
+    <footer class="text-center text-xs font-bold text-slate-500 pb-4 pt-1">
+        Chúc em ôn tập thật tốt và đạt điểm 10 môn Công nghệ học kì 1! 🐢🎉
+    </footer>
 
     <script>
         /* =========================================================
-           1. QUESTION BANK (Extracted directly from your images!)
-           ========================================================= */
-        const questionBank = {
-            congnghe: [
-                {
-                    q: "Khi sử dụng công nghệ quá mức sẽ ảnh hưởng thế nào?",
-                    options: [
-                        "Giảm giao tiếp trực tiếp giữa người với người.",
-                        "Tăng khả năng giao tiếp trực tiếp.",
-                        "Giúp cơ thể luôn khỏe mạnh.",
-                        "Không có ảnh hưởng gì."
-                    ],
-                    correct: 0,
-                    explain: "Sử dụng công nghệ quá mức làm giảm giao tiếp trực tiếp giữa người với người và dễ gây lệ thuộc."
-                },
-                {
-                    q: "Sản phẩm công nghệ mang lại lợi ích gì?",
-                    options: [
-                        "Làm con người lười vận động.",
-                        "Giúp nâng cao năng suất lao động và chất lượng cuộc sống.",
-                        "Gây ô nhiễm không khí hoàn toàn.",
-                        "Làm tốn nhiều thời gian nghỉ ngơi."
-                    ],
-                    correct: 1,
-                    explain: "Sản phẩm công nghệ giúp nâng cao năng suất lao động và chất lượng cuộc sống của con người."
-                },
-                {
-                    q: "Mặt trái khi sử dụng các sản phẩm công nghệ là gì?",
-                    options: [
-                        "Cuộc sống tiện nghi hơn.",
-                        "Lệ thuộc vào sản phẩm công nghệ.",
-                        "Học tập nhanh hơn.",
-                        "Tiết kiệm sức lao động."
-                    ],
-                    correct: 1,
-                    explain: "Mặt trái khi sử dụng công nghệ là con người dễ bị lệ thuộc vào sản phẩm công nghệ."
-                },
-                {
-                    q: "Nhà bác học Tô-mát Ê-đi-xơn có đức tính đáng quý nào?",
-                    options: [
-                        "Dễ nản lòng khi thất bại.",
-                        "Kiên trì và ham tìm tòi, học hỏi.",
-                        "Chỉ làm việc một lần duy nhất.",
-                        "Không thích thử nghiệm."
-                    ],
-                    correct: 1,
-                    explain: "Tô-mát Ê-đi-xơn rất kiên trì và ham tìm tòi, học hỏi. Dù thất bại nhiều lần vẫn thử nghiệm đến khi thành công."
-                },
-                {
-                    q: "Có bao nhiêu bước chính để thiết kế một sản phẩm công nghệ?",
-                    options: ["2 bước", "3 bước", "4 bước", "5 bước"],
-                    correct: 2,
-                    explain: "Có 4 bước: (1) Hình thành ý tưởng; (2) Vẽ phác thảo & chọn vật liệu; (3) Làm sản phẩm mẫu; (4) Đánh giá & hoàn thiện."
-                },
-                {
-                    q: "Số điện thoại gọi Tổng đài Quốc gia bảo vệ trẻ em là số nào?",
-                    options: ["111", "112", "113", "115"],
-                    correct: 0,
-                    explain: "111: Bảo vệ trẻ em | 112: Cứu nạn | 113: Công an | 114: Cứu hỏa | 115: Cấp cứu y tế."
-                },
-                {
-                    q: "Số điện thoại gọi Cứu hỏa (phòng cháy chữa cháy) là?",
-                    options: ["112", "113", "114", "115"],
-                    correct: 2,
-                    explain: "Số 114 là số dịch vụ gọi cứu hỏa."
-                },
-                {
-                    q: "Số điện thoại gọi Cấp cứu y tế là số mấy?",
-                    options: ["111", "113", "114", "115"],
-                    correct: 3,
-                    explain: "Số 115 là số dịch vụ gọi cấp cứu y tế."
-                },
-                {
-                    q: "Khi đang cắm sạc pin điện thoại, em có nên tiếp tục sử dụng không?",
-                    options: [
-                        "Nên dùng bình thường.",
-                        "Không nên, vì có nguy cơ điện giật, cháy nổ và chai pin.",
-                        "Chỉ nên dùng để chơi game.",
-                        "Vừa sạc vừa dùng trong phòng tối."
-                    ],
-                    correct: 1,
-                    explain: "Không nên vừa sạc vừa dùng điện thoại vì có nguy cơ điện giật, cháy nổ, giảm tuổi thọ pin."
-                },
-                {
-                    q: "Khi nhận được cuộc gọi từ số lạ yêu cầu cung cấp thông tin cá nhân, em nên làm gì?",
-                    options: [
-                        "Cung cấp ngay cho họ.",
-                        "Không cung cấp thông tin, từ chối trả lời và báo cho bố mẹ biết.",
-                        "Gửi địa chỉ nhà nhưng không gửi số điện thoại.",
-                        "Hẹn gặp người lạ ngoài đường."
-                    ],
-                    correct: 1,
-                    explain: "Em tuyệt đối không cung cấp thông tin cá nhân cho người lạ để đảm bảo an toàn cho bản thân và gia đình."
-                }
-            ],
-            lsdl: [
-                {
-                    q: "Đặc điểm địa hình đất liền của nước ta là gì?",
-                    options: [
-                        "3/4 là đồi núi, 1/4 là đồng bằng.",
-                        "1/4 là đồi núi, 3/4 là đồng bằng.",
-                        "Hoàn toàn là đồng bằng.",
-                        "1/2 là đồi núi, 1/2 là sông ngòi."
-                    ],
-                    correct: 0,
-                    explain: "3/4 diện tích đất liền nước ta là đồi núi, 1/4 diện tích đất liền là đồng bằng."
-                },
-                {
-                    q: "Hai quần đảo lớn và quan trọng của Việt Nam ở Biển Đông là?",
-                    options: [
-                        "Cát Bà và Phú Quốc.",
-                        "Hoàng Sa và Trường Sa.",
-                        "Côn Đảo và Lý Sơn.",
-                        "Thổ Chu và Bạch Long Vĩ."
-                    ],
-                    correct: 1,
-                    explain: "Hai quần đảo lớn và quan trọng của Việt Nam ở Biển Đông là Hoàng Sa và Trường Sa."
-                },
-                {
-                    q: "Nhà nước Văn Lang ra đời vào khoảng thời gian nào?",
-                    options: [
-                        "Thế kỉ VII trước Công nguyên.",
-                        "Năm 938.",
-                        "Năm 1010.",
-                        "Thế kỉ XV."
-                    ],
-                    correct: 0,
-                    explain: "Nhà nước Văn Lang ra đời khoảng thế kỉ VII TCN, kinh đô ở Phong Châu (Phú Thọ), đứng đầu là Hùng Vương."
-                },
-                {
-                    q: "Đặc điểm của đất phù sa ở nước ta là gì?",
-                    options: [
-                        "Chua và nghèo mùn.",
-                        "Tơi xốp, màu mỡ, thuận lợi trồng lúa nước, rau đậu.",
-                        "Chỉ mọc được cây thông.",
-                        "Khô cằn và nhiều sỏi đá."
-                    ],
-                    correct: 1,
-                    explain: "Đất phù sa phân bố chủ yếu ở đồng bằng, tơi xốp, màu mỡ, thuận lợi trồng lúa nước, rau đậu."
-                },
-                {
-                    q: "Ai là người ban hành 'Chiếu dời đô' từ Hoa Lư ra thành Đại La (Thăng Long)?",
-                    options: [
-                        "Vua Hùng Vương.",
-                        "Vua Lý Thái Tổ.",
-                        "Trần Hưng Đạo.",
-                        "Lê Lợi."
-                    ],
-                    correct: 1,
-                    explain: "Vua Lý Thái Tổ ban hành Chiếu dời đô, mở ra thời kì phát triển mới của đất nước."
-                },
-                {
-                    q: "Cuộc khởi nghĩa Hai Bà Trưng diễn ra vào năm nào?",
-                    options: ["Năm 40 – 43", "Năm 248", "Năm 713 – 722", "Năm 938"],
-                    correct: 0,
-                    explain: "Khởi nghĩa Hai Bà Trưng: năm 40 - 43. (Bà Triệu: 248, Ngô Quyền: 938)."
-                },
-                {
-                    q: "Người chỉ huy quân dân ta chiến thắng trên sông Bạch Đằng năm 938 là?",
-                    options: ["Hai Bà Trưng", "Ngô Quyền", "Lý Thường Kiệt", "Khúc Thừa Dụ"],
-                    correct: 1,
-                    explain: "Năm 938 là chiến thắng của Ngô Quyền trên sông Bạch Đằng."
-                },
-                {
-                    q: "Ai là người chỉ huy quân dân nhà Trần chiến thắng trên sông Bạch Đằng năm 1288?",
-                    options: ["Lý Thường Kiệt", "Trần Hưng Đạo (Trần Quốc Tuấn)", "Lê Lợi", "Nguyễn Trãi"],
-                    correct: 1,
-                    explain: "Trần Hưng Đạo đã dùng kế sách đóng cọc gỗ xuống lòng sông, lợi dụng thủy triều để đánh bại quân giặc."
-                },
-                {
-                    q: "Trong kháng chiến chống quân Tống (1075 – 1077), Lý Thường Kiệt đã làm gì?",
-                    options: [
-                        "Chủ động tiến công căn cứ nhà Tống để chặn mũi nhọn và xây phòng tuyến sông Như Nguyệt.",
-                        "Rút lui lên núi.",
-                        "Cầu hòa ngay từ đầu.",
-                        "Dời đô về Hoa Lư."
-                    ],
-                    correct: 0,
-                    explain: "Lý Thường Kiệt chủ động đánh trước để chặn mũi nhọn của giặc và xây dựng phòng tuyến sông Như Nguyệt."
-                },
-                {
-                    q: "Dân cư ở nước ta phân bố như thế nào?",
-                    options: [
-                        "Đồng đều trên cả nước.",
-                        "Vùng đồng bằng, ven biển đông đúc; vùng đồi núi thưa thớt.",
-                        "Vùng đồi núi đông đúc hơn đồng bằng.",
-                        "Không có sự khác nhau giữa thành thị và nông thôn."
-                    ],
-                    correct: 1,
-                    explain: "Dân cư Việt Nam tập trung đông đúc ở vùng đồng bằng, ven biển và thưa thớt ở vùng đồi núi."
-                },
-                {
-                    q: "Việt Nam có bao nhiêu dân tộc cùng sinh sống?",
-                    options: ["45 dân tộc", "50 dân tộc", "54 dân tộc", "63 dân tộc"],
-                    correct: 2,
-                    explain: "Việt Nam có 54 dân tộc cùng sinh sống (Kinh, Tày, Thái, Mường, Khmer, Dao...)."
-                },
-                {
-                    q: "Khởi nghĩa Lam Sơn thắng lợi do Lê Lợi lãnh đạo có ý nghĩa gì?",
-                    options: [
-                        "Đánh đuổi quân Minh, khôi phục nền độc lập, mở ra thời kì phát triển mới.",
-                        "Giành lại vùng đất phía Bắc.",
-                        "Đánh bại quân Tống.",
-                        "Mở rộng thêm nhiều đảo mới."
-                    ],
-                    correct: 0,
-                    explain: "Khởi nghĩa Lam Sơn đánh đuổi quân Minh, khôi phục nền độc lập cho dân tộc."
-                }
-            ]
-        };
-
-        /* =========================================================
-           2. SOUND EFFECTS (Tone.js - no external URLs)
+           1. HỆ THỐNG ÂM THANH (WEB AUDIO API - KHÔNG CẦN FILE NGOÀI)
            ========================================================= */
         let soundEnabled = true;
-        const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+        let audioCtx = null;
 
-        function playSound(type) {
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type, duration, delay = 0, vol = 0.12) {
             if (!soundEnabled) return;
             try {
-                if (Tone.context.state !== 'running') {
-                    Tone.start();
-                }
-                const now = Tone.now();
-                if (type === 'click') {
-                    synth.triggerAttackRelease("C5", "16n", now);
-                } else if (type === 'correct') {
-                    synth.triggerAttackRelease("C5", "8n", now);
-                    synth.triggerAttackRelease("E5", "8n", now + 0.1);
-                    synth.triggerAttackRelease("G5", "4n", now + 0.2);
-                } else if (type === 'wrong') {
-                    synth.triggerAttackRelease("E3", "8n", now);
-                    synth.triggerAttackRelease("D3", "4n", now + 0.15);
-                } else if (type === 'turtle') {
-                    synth.triggerAttackRelease("G4", "16n", now);
-                    synth.triggerAttackRelease("C5", "16n", now + 0.08);
-                } else if (type === 'win') {
-                    synth.triggerAttackRelease("C5", "8n", now);
-                    synth.triggerAttackRelease("E5", "8n", now + 0.12);
-                    synth.triggerAttackRelease("G5", "8n", now + 0.24);
-                    synth.triggerAttackRelease("C6", "2n", now + 0.36);
-                }
-            } catch (e) {
-                console.warn("Audio error:", e);
-            }
+                ensureAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function sfxClick() { playTone(520, 'sine', 0.08, 0, 0.08); }
+        function sfxCorrect() {
+            playTone(523.25, 'triangle', 0.15, 0, 0.14);
+            playTone(659.25, 'triangle', 0.15, 0.1, 0.14);
+            playTone(783.99, 'triangle', 0.28, 0.2, 0.16);
+        }
+        function sfxWrong() {
+            playTone(280, 'sawtooth', 0.18, 0, 0.09);
+            playTone(220, 'sawtooth', 0.24, 0.14, 0.09);
+        }
+        function sfxCelebrate() {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 'triangle', 0.22, i * 0.1, 0.13));
         }
 
         function toggleSound() {
             soundEnabled = !soundEnabled;
-            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'Âm thanh' : 'Đã tắt';
+            if (soundEnabled) sfxClick();
         }
 
         /* =========================================================
-           3. GAME STATE & UI LOGIC
+           2. BIỂU TƯỢNG SVG CHO ĐIỆN THOẠI (BÀI 4)
            ========================================================= */
-        let currentMode = 'practice'; // 'practice' or 'exam'
-        let currentSubject = 'congnghe';
-        let currentQuestions = [];
-        let currentIndex = 0;
-        let totalScore = 0;
-        let examCorrectCount = 0;
-        let turtleAction = 'idle'; // 'idle', 'happy', 'sad', 'talk'
-        let turtleActionTimer = 0;
+        const phoneIcons = {
+            lowBattery: `<svg width="96" height="48" viewBox="0 0 96 48" fill="none"><rect x="4" y="6" width="78" height="36" rx="6" stroke="#1e293b" stroke-width="5" fill="#fef2f2"/><rect x="82" y="16" width="10" height="16" rx="3" fill="#1e293b"/><rect x="12" y="14" width="14" height="20" rx="2" fill="#ef4444"/></svg>`,
+            contacts: `<svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="10" y="6" width="44" height="52" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="4"/><circle cx="32" cy="24" r="8" fill="#0284c7"/><path d="M18 46c0-7.7 6.3-12 14-12s14 4.3 14 12" fill="#0284c7"/></svg>`,
+            callStart: `<svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" fill="#22c55e"/><path d="M22 19l6 6-4 4c2 5 6 9 11 11l4-4 6 6c-3 5-9 6-14 4-8-3-15-10-18-18-2-5-1-11 4-14z" fill="white"/></svg>`,
+            charging: `<svg width="96" height="48" viewBox="0 0 96 48" fill="none"><rect x="4" y="6" width="78" height="36" rx="6" stroke="#16a34a" stroke-width="5" fill="#f0fdf4"/><rect x="82" y="16" width="10" height="16" rx="3" fill="#16a34a"/><path d="M46 11L32 27h11l-3 10 14-16H43l3-10z" fill="#eab308" stroke="#ca8a04" stroke-width="1.5"/></svg>`,
+            airplane: `<svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" fill="#f59e0b"/><path d="M50 32c0-2-2-3.5-5-3.5H36L26 12h-5l6 16.5H18l-4-5h-3l2.5 8.5L11 40.5h3l4-5h9L21 52h5l10-16.5h9c3 0 5-1.5 5-3.5z" fill="white"/></svg>`,
+            signal: `<svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="8" y="42" width="10" height="14" rx="2" fill="#0f172a"/><rect x="22" y="32" width="10" height="24" rx="2" fill="#0f172a"/><rect x="36" y="20" width="10" height="36" rx="2" fill="#0f172a"/><rect x="50" y="8" width="10" height="48" rx="2" fill="#cbd5e1"/></svg>`,
+            callEnd: `<svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" fill="#ef4444"/><path d="M14 34c10-10 26-10 36 0l-5 7c-3-2-6-3-8-3v-5c-3-1-7-1-10 0v5c-2 0-5 1-8 3l-5-7z" fill="white"/></svg>`,
+            wifi: `<svg width="64" height="64" viewBox="0 0 64 64" fill="none"><path d="M8 24c13-12 35-12 48 0" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/><path d="M16 33c9-8 23-8 32 0" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/><path d="M24 42c5-4 11-4 16 0" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="50" r="4.5" fill="#0284c7"/></svg>`,
+            camera: `<svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="8" y="18" width="48" height="34" rx="7" fill="#334155"/><path d="M22 18l4-7h12l4 7" fill="#334155"/><circle cx="32" cy="35" r="10" fill="#bae6fd" stroke="white" stroke-width="4"/><circle cx="48" cy="25" r="2.5" fill="#fde047"/></svg>`
+        };
 
-        const turtleQuotes = [
-            "Cố lên Kỳ Minh ơi! Thầy tin con làm được!",
-            "Đọc kỹ đề bài trước khi chọn đáp án nhé!",
-            "Mỗi ngày ôn một chút, điểm 10 trong tầm tay!",
-            "Con có nhớ số điện thoại 111 là gì không? Tổng đài bảo vệ trẻ em đó!",
-            "Hoàng Sa và Trường Sa là của Việt Nam ta!"
+        /* =========================================================
+           3. NGÂN HÀNG 50 CÂU HỎI ÔN TẬP (ĐÚNG ĐỀ CƯƠNG 100%)
+           ========================================================= */
+        const reviewQuestions = [
+            // BÀI 1: VAI TRÒ CỦA CÔNG NGHỆ (12 câu)
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Khi sử dụng công nghệ quá mức sẽ ảnh hưởng thế nào?", opts: ["Giảm giao tiếp trực tiếp giữa người với người.", "Tăng cường tình cảm trực tiếp.", "Giúp mắt sáng hơn.", "Giúp cơ thể dẻo dai hơn."], ans: 0, exp: "Sử dụng công nghệ quá mức làm giảm giao tiếp trực tiếp giữa người với người." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Sản phẩm công nghệ mang lại lợi ích gì?", opts: ["Gây tốn nhiều thời gian.", "Giúp nâng cao năng suất lao động và chất lượng cuộc sống.", "Khiến con người ít vận động.", "Làm giảm trí nhớ."], ans: 1, exp: "Sản phẩm công nghệ giúp nâng cao năng suất lao động và chất lượng cuộc sống." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Mặt trái khi sử dụng các sản phẩm công nghệ là gì?", opts: ["Tiết kiệm sức lao động.", "Lệ thuộc vào sản phẩm công nghệ.", "Nâng cao chất lượng cuộc sống.", "Học tập dễ dàng hơn."], ans: 1, exp: "Mặt trái khi sử dụng sản phẩm công nghệ là dễ bị lệ thuộc vào sản phẩm công nghệ." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Nằm xem điện thoại trong thời gian dài có thể gây ảnh hưởng gì đến sức khỏe?", opts: ["Giúp ngủ ngon hơn.", "Mỏi mắt, ảnh hưởng thị lực và sức khỏe.", "Tăng chiều cao nhanh.", "Giúp cột sống thẳng hơn."], ans: 1, exp: "Nằm xem điện thoại lâu gây mỏi mắt, ảnh hưởng đến thị lực và sức khỏe." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Vì sao nằm xem điện thoại lâu làm cơ thể khó đi vào giấc ngủ?", opts: ["Vì ánh sáng từ màn hình và việc dùng liên tục khiến mắt phải điều tiết nhiều.", "Vì điện thoại quá nhẹ.", "Vì âm thanh quá nhỏ.", "Vì điện thoại giúp tỉnh táo."], ans: 0, exp: "Ánh sáng từ màn hình và việc dùng liên tục khiến mắt điều tiết nhiều, khó đi vào giấc ngủ." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Ngồi chơi máy tính nhiều giờ liên tục, ít vận động và sai tư thế sẽ gây ra điều gì?", opts: ["Tăng sức đề kháng.", "Mỏi mắt, đau lưng, đau cổ, ảnh hưởng đến cột sống.", "Giúp lưng thẳng và khỏe.", "Tốt cho mắt."], ans: 1, exp: "Ngồi máy tính lâu, sai tư thế gây mỏi mắt, đau lưng, đau cổ, ảnh hưởng đến cột sống." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Vì sao ngồi trước máy tính quá lâu, sai tư thế lại có hại cho sức khỏe?", opts: ["Vì các cơ và mắt phải hoạt động liên tục không được nghỉ ngơi.", "Vì máy tính quá to.", "Vì bàn ghế quá đẹp.", "Vì phòng quá sáng."], ans: 0, exp: "Ngồi lâu sai tư thế khiến các cơ và mắt hoạt động liên tục, không được nghỉ ngơi." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Thói quen nào sau đây là CHƯA hợp lý khi sử dụng thiết bị công nghệ?", opts: ["Bật đủ ánh sáng khi xem.", "Nằm xem điện thoại trong phòng tối.", "Nghỉ ngơi sau mỗi 30 phút sử dụng.", "Không dùng thiết bị trong bữa ăn."], ans: 1, exp: "Nằm xem điện thoại trong phòng tối là thói quen chưa hợp lý, có hại cho mắt." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Sau mỗi 30 phút sử dụng thiết bị công nghệ, em nên nghỉ ngơi bao lâu?", opts: ["Không cần nghỉ.", "5 - 10 phút.", "1 phút.", "2 giờ."], ans: 1, exp: "Em nên nghỉ ngơi 5 - 10 phút sau mỗi 30 phút sử dụng thiết bị công nghệ." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Em cần làm gì để thay đổi thói quen nằm xem điện thoại trong phòng tối?", opts: ["Xem thêm nhiều giờ hơn.", "Bật đủ ánh sáng khi xem và ngồi đúng tư thế.", "Tắt hết đèn xung quanh.", "Để điện thoại sát mắt."], ans: 1, exp: "Cần bật đủ ánh sáng khi xem và ngồi đúng tư thế để bảo vệ mắt." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Trong bữa ăn, em nên sử dụng điện thoại hay tivi không?", opts: ["Có, vừa ăn vừa xem.", "Không dùng thiết bị công nghệ trong bữa ăn.", "Chỉ dùng điện thoại.", "Chỉ xem tivi."], ans: 1, exp: "Để có thói quen hợp lý, em không nên dùng thiết bị công nghệ trong bữa ăn." },
+            { topic: "Bài 1: Vai trò của công nghệ", q: "Thói quen nào dưới đây giúp bảo vệ sức khỏe khi dùng máy tính?", opts: ["Ngồi cong lưng.", "Ngồi đúng tư thế và thường xuyên nghỉ giải lao.", "Nhìn sát màn hình.", "Chơi liền 5 giờ không nghỉ."], ans: 1, exp: "Ngồi đúng tư thế và nghỉ giải lao 5-10 phút mỗi 30 phút giúp bảo vệ sức khỏe." },
+
+            // BÀI 2: NHÀ SÁNG CHẾ (11 câu)
+            { topic: "Bài 2: Nhà sáng chế", q: "Vai trò của sáng chế đối với đời sống và sự phát triển công nghệ là gì?", opts: ["Tạo ra sản phẩm mới, cải tiến sản phẩm, thúc đẩy công nghệ phát triển.", "Làm đời sống khó khăn hơn.", "Giảm năng suất lao động.", "Không có tác dụng gì."], ans: 0, exp: "Sáng chế góp phần tạo ra sản phẩm mới, cải tiến sản phẩm, thúc đẩy công nghệ phát triển." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Sáng chế giúp đời sống con người trở nên như thế nào?", opts: ["Tiện nghi và văn minh hơn.", "Phức tạp và mệt mỏi hơn.", "Kém phát triển hơn.", "Ít sự lựa chọn hơn."], ans: 0, exp: "Sáng chế giúp đời sống con người tiện nghi và văn minh hơn." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Nhà sáng chế Tô-mát Ê-đi-xơn nổi bật với đức tính đáng quý nào?", opts: ["Nóng vội, dễ bỏ cuộc.", "Kiên trì và ham tìm tòi, học hỏi.", "Ít quan sát xung quanh.", "Sợ thất bại."], ans: 1, exp: "Tô-mát Ê-đi-xơn có đức tính đáng quý là kiên trì và ham tìm tòi, học hỏi." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Việc làm nào thể hiện đức tính kiên trì của Tô-mát Ê-đi-xơn?", opts: ["Bỏ cuộc ngay khi thất bại.", "Dù trải qua nhiều lần thất bại nhưng vẫn tiếp tục nghiên cứu và thử nghiệm đến khi thành công.", "Không bao giờ thử nghiệm.", "Chỉ đọc sách không làm thí nghiệm."], ans: 1, exp: "Ông đã trải qua nhiều lần thất bại nhưng vẫn kiên trì nghiên cứu và thử nghiệm đến khi thành công." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Nhà sáng chế Giêm Oát gắn liền với việc nghiên cứu và cải tiến sản phẩm nào?", opts: ["Bóng đèn điện.", "Động cơ hơi nước.", "Điện thoại di động.", "Máy bay."], ans: 1, exp: "Giêm Oát tích cực nghiên cứu động cơ hơi nước, cải tiến để động cơ hoạt động hiệu quả hơn." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Mục đích Giêm Oát cải tiến động cơ hơi nước là gì?", opts: ["Để động cơ hoạt động hiệu quả hơn.", "Để động cơ to hơn.", "Để động cơ chạy chậm hơn.", "Để dễ trang trí."], ans: 0, exp: "Giêm Oát cải tiến động cơ hơi nước để động cơ hoạt động hiệu quả hơn." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Đức tính nào KHÔNG phải là đức tính cần có của nhà sáng chế?", opts: ["Tò mò khoa học.", "Chịu khó quan sát.", "Ngại khó khăn, sợ thất bại.", "Kiên trì, nhẫn nại."], ans: 2, exp: "Nhà sáng chế phải không ngại khó khăn, vất vả, không sợ thất bại." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Những đức tính đáng quý của nhà sáng chế giúp ích gì cho quá trình sáng chế?", opts: ["Giúp vượt qua khó khăn, khắc phục sai sót, cải tiến sản phẩm.", "Giúp không cần làm thí nghiệm.", "Giúp không bao giờ phải học hỏi.", "Không giúp ích gì."], ans: 0, exp: "Các đức tính giúp nhà sáng chế vượt qua khó khăn, khắc phục sai sót, cải tiến sản phẩm và tạo phát minh có ích." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Để trở thành nhà sáng chế, đức tính nào giúp ta phát hiện ra những điều thú vị quanh mình?", opts: ["Chịu khó quan sát và tò mò khoa học.", "Ngủ nhiều.", "Ít để ý mọi thứ.", "Bỏ qua chi tiết nhỏ."], ans: 0, exp: "Tò mò khoa học và chịu khó quan sát là đức tính rất quan trọng của nhà sáng chế." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Cả Tô-mát Ê-đi-xơn và Giêm Oát đều có chung đức tính nào?", opts: ["Kiên trì, ham tìm tòi, học hỏi.", "Dễ nản lòng.", "Không thích thử nghiệm.", "Sợ vất vả."], ans: 0, exp: "Cả hai đều kiên trì, nhẫn nại, ham tìm tòi, học hỏi và không sợ thất bại." },
+            { topic: "Bài 2: Nhà sáng chế", q: "Phát minh của nhà sáng chế hướng tới điều gì?", opts: ["Tạo ra những phát minh có ích cho cuộc sống.", "Chỉ để trưng bày.", "Gây khó khăn cho người dùng.", "Làm lãng phí tài nguyên."], ans: 0, exp: "Nhà sáng chế tạo ra những phát minh có ích cho cuộc sống." },
+
+            // BÀI 3: TÌM HIỂU THIẾT KẾ (10 câu)
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Để thiết kế một sản phẩm công nghệ, em cần thực hiện mấy bước chính?", opts: ["2 bước", "3 bước", "4 bước", "5 bước"], ans: 2, exp: "Để thiết kế một sản phẩm công nghệ, em cần thực hiện 4 bước chính." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Bước 1 của quá trình thiết kế sản phẩm công nghệ là gì?", opts: ["Làm sản phẩm mẫu.", "Hình thành ý tưởng về sản phẩm.", "Đánh giá và hoàn thiện sản phẩm.", "Vẽ phác thảo sản phẩm."], ans: 1, exp: "Bước 1: Hình thành ý tưởng về sản phẩm." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Bước 2 của quá trình thiết kế sản phẩm công nghệ là gì?", opts: ["Vẽ phác thảo sản phẩm và lựa chọn vật liệu, dụng cụ.", "Làm sản phẩm mẫu.", "Đánh giá sản phẩm.", "Hình thành ý tưởng."], ans: 0, exp: "Bước 2: Vẽ phác thảo sản phẩm và lựa chọn vật liệu, dụng cụ." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Bước 3 của quá trình thiết kế sản phẩm công nghệ là gì?", opts: ["Đánh giá và hoàn thiện sản phẩm.", "Làm sản phẩm mẫu.", "Hình thành ý tưởng.", "Vẽ phác thảo."], ans: 1, exp: "Bước 3: Làm sản phẩm mẫu." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Bước 4 của quá trình thiết kế sản phẩm công nghệ là gì?", opts: ["Làm sản phẩm mẫu.", "Đánh giá và hoàn thiện sản phẩm.", "Chọn vật liệu.", "Hình thành ý tưởng."], ans: 1, exp: "Bước 4: Đánh giá và hoàn thiện sản phẩm." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Khi tạo hộp đựng bút bằng bìa cứng, việc thử nghiệm sản phẩm giúp ích gì?", opts: ["Phát hiện những hạn chế để điều chỉnh thiết kế.", "Làm hỏng sản phẩm nhanh hơn.", "Tốn thêm nhiều bìa cứng.", "Không có tác dụng."], ans: 0, exp: "Thử nghiệm sản phẩm giúp phát hiện những hạn chế để điều chỉnh thiết kế." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Vai trò đầu tiên của thiết kế khi làm giá đỡ điện thoại bằng bìa cứng là gì?", opts: ["Hình thành ý tưởng phù hợp với mục đích sử dụng.", "Sơn thật nhiều màu.", "Bán ra thị trường.", "Mua điện thoại mới."], ans: 0, exp: "Vai trò của thiết kế là hình thành ý tưởng phù hợp với mục đích sử dụng." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Trong bước vẽ phác thảo, em cần lựa chọn những gì cho phù hợp với nhu cầu sử dụng?", opts: ["Hình dạng, kích thước và vật liệu.", "Chỉ chọn màu sắc.", "Chỉ chọn giá tiền.", "Chỉ chọn nơi mua."], ans: 0, exp: "Cần vẽ phác thảo, lựa chọn hình dạng, kích thước và vật liệu phù hợp." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Thứ tự đúng của 4 bước thiết kế sản phẩm là?", opts: ["Ý tưởng → Phác thảo & chọn vật liệu → Làm mẫu → Đánh giá & hoàn thiện.", "Làm mẫu → Ý tưởng → Phác thảo → Đánh giá.", "Phác thảo → Đánh giá → Làm mẫu → Ý tưởng.", "Đánh giá → Làm mẫu → Phác thảo → Ý tưởng."], ans: 0, exp: "Thứ tự đúng: Hình thành ý tưởng → Vẽ phác thảo & chọn vật liệu → Làm mẫu → Đánh giá & hoàn thiện." },
+            { topic: "Bài 3: Tìm hiểu thiết kế", q: "Sau khi làm xong sản phẩm mẫu ở Bước 3, em sẽ làm gì ở Bước 4?", opts: ["Đánh giá và hoàn thiện sản phẩm.", "Vứt bỏ ngay.", "Vẽ lại từ đầu không xem xét.", "Không làm gì cả."], ans: 0, exp: "Ở Bước 4, em sẽ đánh giá và hoàn thiện sản phẩm." },
+
+            // BÀI 4: SỬ DỤNG ĐIỆN THOẠI (17 câu)
+            { topic: "Bài 4: Sử dụng điện thoại", q: "Số điện thoại 111 là số dịch vụ gọi gì?", opts: ["Tổng đài điện thoại Quốc gia bảo vệ trẻ em.", "Công an.", "Cứu hoả.", "Cấp cứu y tế."], ans: 0, exp: "111 là số Tổng đài điện thoại Quốc gia bảo vệ trẻ em." },
+            { topic: "Bài 4: Sử dụng điện thoại", q: "Số điện thoại dịch vụ gọi tìm kiếm, cứu nạn là số nào?", opts: ["111", "112", "113", "114"], ans: 1, exp: "112 là số dịch vụ gọi tìm kiếm, cứu nạn." },
+            { topic: "Bài 4: Sử dụng điện thoại", q: "Khi cần gọi công an, em bấm số điện thoại nào?", opts: ["112", "113", "114", "115"], ans: 1, exp: "113 là số dịch vụ gọi công an." },
+            { topic: "Bài 4: Sử dụng điện thoại", q: "Số điện thoại 114 là số dịch vụ gọi gì?", opts: ["Tìm kiếm, cứu nạn.", "Cứu hoả.", "Cấp cứu y tế.", "Bảo vệ trẻ em."], ans: 1, exp: "114 là số dịch vụ gọi cứu hoả." },
+            { topic: "Bài 4: Sử dụng điện thoại", q: "Khi có người cần cấp cứu y tế khẩn cấp, em gọi số nào?", opts: ["111", "113", "114", "115"], ans: 3, exp: "115 là số dịch vụ gọi cấp cứu y tế." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.lowBattery, q: "Biểu tượng này trên điện thoại có ý nghĩa là gì?", opts: ["Pin yếu", "Điện thoại đang sạc pin", "Chế độ máy bay", "Máy ảnh"], ans: 0, exp: "Đây là biểu tượng báo Pin yếu." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.contacts, q: "Biểu tượng này trên điện thoại có ý nghĩa là gì?", opts: ["Kết thúc cuộc gọi", "Danh bạ điện thoại", "Mức sóng wifi", "Thực hiện cuộc gọi"], ans: 1, exp: "Đây là biểu tượng Danh bạ điện thoại." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.callStart, q: "Biểu tượng màu xanh lá cây này có ý nghĩa là gì?", opts: ["Kết thúc cuộc gọi", "Thực hiện cuộc gọi", "Máy ảnh", "Pin yếu"], ans: 1, exp: "Đây là biểu tượng Thực hiện cuộc gọi." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.charging, q: "Biểu tượng có tia sét này cho biết điều gì?", opts: ["Pin yếu", "Điện thoại đang sạc pin", "Mức sóng điện thoại", "Chế độ máy bay"], ans: 1, exp: "Đây là biểu tượng Điện thoại đang sạc pin." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.airplane, q: "Biểu tượng chiếc máy bay này có ý nghĩa là gì?", opts: ["Mức sóng wifi", "Chế độ máy bay", "Danh bạ điện thoại", "Máy ảnh"], ans: 1, exp: "Đây là biểu tượng Chế độ máy bay." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.signal, q: "Biểu tượng các cột sóng thẳng đứng này là gì?", opts: ["Mức sóng điện thoại", "Mức sóng wifi", "Pin yếu", "Kết thúc cuộc gọi"], ans: 0, exp: "Đây là biểu tượng Mức sóng điện thoại." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.callEnd, q: "Biểu tượng màu đỏ này trên điện thoại có ý nghĩa là gì?", opts: ["Thực hiện cuộc gọi", "Kết thúc cuộc gọi", "Danh bạ điện thoại", "Máy ảnh"], ans: 1, exp: "Đây là biểu tượng Kết thúc cuộc gọi." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.wifi, q: "Biểu tượng các vạch cong này có ý nghĩa là gì?", opts: ["Mức sóng điện thoại", "Mức sóng wifi", "Chế độ máy bay", "Điện thoại đang sạc pin"], ans: 1, exp: "Đây là biểu tượng Mức sóng wifi." },
+            { topic: "Bài 4: Sử dụng điện thoại", svg: phoneIcons.camera, q: "Biểu tượng này trên điện thoại là gì?", opts: ["Danh bạ điện thoại", "Máy ảnh", "Pin yếu", "Thực hiện cuộc gọi"], ans: 1, exp: "Đây là biểu tượng Máy ảnh." },
+            { topic: "Bài 4: Sử dụng điện thoại", q: "Khi nghe điện thoại ở nơi công cộng, em cần lưu ý điều gì?", opts: ["Nói thật to cho mọi người nghe.", "Chào hỏi lễ phép khi bắt đầu, nói vừa đủ nghe và chú ý lắng nghe.", "Không cần chào hỏi.", "Vừa nghe vừa la hét."], ans: 1, exp: "Cần chào hỏi lễ phép khi bắt đầu cuộc gọi, nói vừa đủ nghe và chú ý lắng nghe người nói." },
+            { topic: "Bài 4: Sử dụng điện thoại", q: "Khi người lạ gọi điện hỏi họ tên, địa chỉ nhà, SĐT bố mẹ, em nên làm gì?", opts: ["Nói thật tất cả.", "Không cung cấp thông tin cá nhân, từ chối trả lời và báo cho bố mẹ biết.", "Đọc địa chỉ nhà thôi.", "Giấu bố mẹ."], ans: 1, exp: "Tuyệt đối không cung cấp thông tin cá nhân cho người lạ, từ chối và báo cho bố mẹ biết." },
+            { topic: "Bài 4: Sử dụng điện thoại", q: "Vì sao KHÔNG nên vừa cắm sạc pin vừa sử dụng điện thoại?", opts: ["Vì tốn ít điện.", "Vì có nguy cơ bị điện giật, cháy nổ, chai pin và ảnh hưởng sức khỏe.", "Vì pin sạc nhanh hơn.", "Vì điện thoại đẹp hơn."], ans: 1, exp: "Vừa sạc vừa dùng có nguy cơ điện giật, cháy nổ, giảm tuổi thọ, chai pin và ảnh hưởng sức khỏe." }
         ];
 
-        function setTurtleText(text, action = 'talk') {
-            document.getElementById('turtle-text').textContent = text;
-            turtleAction = action;
-            turtleActionTimer = action === 'happy' ? 2.5 : (action === 'sad' ? 1.5 : 1.0);
-        }
+        /* =========================================================
+           4. NGÂN HÀNG 10 ĐỀ THI ĐIỀN CHỮ (TỰ LUẬN VIẾT TAY)
+           ========================================================= */
+        const fill25Questions = [
+            // Bài 1: Vai trò của công nghệ (6 câu)
+            { id: 1, lesson: 1, topic: "Bài 1: Vai trò của công nghệ", text: "Khi sử dụng công nghệ quá mức sẽ làm giảm ___ trực tiếp giữa người với người.", ans: "giao tiếp", hint: "Gồm 2 tiếng, bắt đầu bằng 'giao...'" },
+            { id: 2, lesson: 1, topic: "Bài 1: Vai trò của công nghệ", text: "Sản phẩm công nghệ giúp nâng cao ___ lao động và chất lượng cuộc sống.", ans: "năng suất", hint: "Gồm 2 tiếng: năng..." },
+            { id: 3, lesson: 1, topic: "Bài 1: Vai trò của công nghệ", text: "Mặt trái khi sử dụng các sản phẩm công nghệ là ___ vào sản phẩm công nghệ.", ans: "lệ thuộc", hint: "Gồm 2 tiếng, bắt đầu bằng 'lệ...'" },
+            { id: 4, lesson: 1, topic: "Bài 1: Vai trò của công nghệ", text: "Nằm xem điện thoại trong thời gian dài có thể gây mỏi mắt, ảnh hưởng đến ___ và sức khỏe.", ans: "thị lực", hint: "Gồm 2 tiếng, chỉ khả năng nhìn của mắt" },
+            { id: 5, lesson: 1, topic: "Bài 1: Vai trò của công nghệ", text: "Ngồi chơi trên máy tính nhiều giờ liên tục, sai tư thế có thể gây mỏi mắt, đau lưng, đau cổ, ảnh hưởng đến ___.", ans: "cột sống", hint: "Gồm 2 tiếng, ở lưng" },
+            { id: 6, lesson: 1, topic: "Bài 1: Vai trò của công nghệ", text: "Để bảo vệ mắt và sức khỏe, em nên nghỉ ngơi ___ phút sau mỗi 30 phút sử dụng thiết bị công nghệ.", ans: "5-10", alts: ["5 - 10", "5 đến 10"], hint: "Khoảng từ 5 đến 10" },
+            // Bài 2: Nhà sáng chế (6 câu)
+            { id: 7, lesson: 2, topic: "Bài 2: Nhà sáng chế", text: "Sáng chế góp phần tạo ra sản phẩm mới, cải tiến sản phẩm, giúp đời sống con người ___ và văn minh hơn.", ans: "tiện nghi", hint: "Gồm 2 tiếng, bắt đầu bằng 'tiện...'" },
+            { id: 8, lesson: 2, topic: "Bài 2: Nhà sáng chế", text: "Tô-mát Ê-đi-xơn có đức tính đáng quý là ___ và ham tìm tòi, học hỏi.", ans: "kiên trì", hint: "Gồm 2 tiếng, không bỏ cuộc" },
+            { id: 9, lesson: 2, topic: "Bài 2: Nhà sáng chế", text: "Dù trải qua nhiều lần ___ nhưng Tô-mát Ê-đi-xơn vẫn tiếp tục nghiên cứu và thử nghiệm cho đến khi thành công.", ans: "thất bại", hint: "Gồm 2 tiếng, trái nghĩa thành công" },
+            { id: 10, lesson: 2, topic: "Bài 2: Nhà sáng chế", text: "Giêm Oát là nhà sáng chế đã tích cực nghiên cứu và cải tiến ___ để động cơ hoạt động hiệu quả hơn.", ans: "động cơ hơi nước", hint: "Gồm 4 tiếng: động cơ..." },
+            { id: 11, lesson: 2, topic: "Bài 2: Nhà sáng chế", text: "Những đức tính cần có của nhà sáng chế là ham tìm tòi, học hỏi, tò mò khoa học, chịu khó ___, kiên trì, nhẫn nại.", ans: "quan sát", hint: "Gồm 2 tiếng: nhìn kỹ xung quanh" },
+            { id: 12, lesson: 2, topic: "Bài 2: Nhà sáng chế", text: "Nhờ các đức tính đáng quý, nhà sáng chế vượt qua khó khăn, khắc phục sai sót và tạo ra những ___ có ích cho cuộc sống.", ans: "phát minh", hint: "Gồm 2 tiếng: phát..." },
+            // Bài 3: Tìm hiểu thiết kế (5 câu)
+            { id: 13, lesson: 3, topic: "Bài 3: Tìm hiểu thiết kế", text: "Vai trò của thiết kế là hình thành ý tưởng phù hợp với ___ sử dụng.", ans: "mục đích", hint: "Gồm 2 tiếng: mục..." },
+            { id: 14, lesson: 3, topic: "Bài 3: Tìm hiểu thiết kế", text: "Khi thiết kế, ta cần vẽ phác thảo, lựa chọn hình dạng, ___ và vật liệu phù hợp.", ans: "kích thước", hint: "Gồm 2 tiếng: to nhỏ, dài ngắn" },
+            { id: 15, lesson: 3, topic: "Bài 3: Tìm hiểu thiết kế", text: "Quy trình thiết kế một sản phẩm công nghệ gồm có ___ bước chính.", ans: "4", alts: ["bốn"], hint: "Số chẵn giữa 3 và 5" },
+            { id: 16, lesson: 3, topic: "Bài 3: Tìm hiểu thiết kế", text: "Bước 2 trong thiết kế sản phẩm là vẽ phác thảo sản phẩm và lựa chọn ___.", ans: "vật liệu, dụng cụ", alts: ["vật liệu và dụng cụ", "vật liệu dụng cụ"], hint: "Gồm 2 cụm: vật liệu, ..." },
+            { id: 17, lesson: 3, topic: "Bài 3: Tìm hiểu thiết kế", text: "Bước 4 (bước cuối cùng) trong thiết kế sản phẩm là ___ và hoàn thiện sản phẩm.", ans: "đánh giá", hint: "Gồm 2 tiếng: đánh..." },
+            // Bài 4: Sử dụng điện thoại (8 câu)
+            { id: 18, lesson: 4, topic: "Bài 4: Sử dụng điện thoại", text: "Số điện thoại 111 là số dịch vụ gọi Tổng đài điện thoại Quốc gia ___.", ans: "bảo vệ trẻ em", hint: "Gồm 4 tiếng: bảo vệ..." },
+            { id: 19, lesson: 4, topic: "Bài 4: Sử dụng điện thoại", text: "Số điện thoại 112 là số dịch vụ gọi ___.", ans: "tìm kiếm, cứu nạn", alts: ["tìm kiếm cứu nạn", "tìm kiếm và cứu nạn"], hint: "Tìm kiếm, ..." },
+            { id: 20, lesson: 4, topic: "Bài 4: Sử dụng điện thoại", text: "Khi cần gọi công an, em bấm số ___.", ans: "113", hint: "11..." },
+            { id: 21, lesson: 4, topic: "Bài 4: Sử dụng điện thoại", text: "Khi xảy ra cháy nổ cần gọi cứu hỏa, em bấm số ___.", ans: "114", hint: "11..." },
+            { id: 22, lesson: 4, topic: "Bài 4: Sử dụng điện thoại", text: "Khi cần gọi cấp cứu y tế, em bấm số ___.", ans: "115", hint: "11..." },
+            { id: 23, lesson: 4, topic: "Bài 4: Sử dụng điện thoại", text: "Khi nghe điện thoại ở nơi công cộng, em cần chào hỏi ___ khi bắt đầu cuộc gọi và nói vừa đủ nghe.", ans: "lễ phép", hint: "Gồm 2 tiếng: thể hiện sự ngoan ngoãn" },
+            { id: 24, lesson: 4, topic: "Bài 4: Sử dụng điện thoại", text: "Khi người lạ gọi điện yêu cầu cung cấp thông tin cá nhân, em nên ___ trả lời và báo cho bố mẹ biết.", ans: "từ chối", hint: "Gồm 2 tiếng: không đồng ý" },
+            { id: 25, lesson: 4, topic: "Bài 4: Sử dụng điện thoại", text: "Không nên vừa sạc pin vừa sử dụng điện thoại vì có nguy cơ bị ___ và cháy nổ, gây chai pin.", ans: "điện giật", hint: "Gồm 2 tiếng: điện..." }
+        ];
 
-        function interactWithTurtle() {
-            playSound('turtle');
-            const randomQuote = turtleQuotes[Math.floor(Math.random() * turtleQuotes.length)];
-            setTurtleText(randomQuote, 'happy');
-        }
-
-        function showScreen(screenName) {
-            document.getElementById('screen-menu').classList.add('hidden');
-            document.getElementById('screen-quiz').classList.add('hidden');
-            document.getElementById('screen-result').classList.add('hidden');
-            document.getElementById('btn-home').classList.toggle('hidden', screenName === 'menu');
-
-            if (screenName === 'menu') {
-                document.getElementById('screen-menu').classList.remove('hidden');
-                setTurtleText("Chào Kỳ Minh! Kéo chuột để xoay, hoặc chạm vào Thầy để trò chuyện nhé!", 'idle');
-            } else if (screenName === 'quiz') {
-                document.getElementById('screen-quiz').classList.remove('hidden');
-            } else if (screenName === 'result') {
-                document.getElementById('screen-result').classList.remove('hidden');
+        const examSets = [
+            {
+                id: 1, title: "Đề số 1",
+                questions: [
+                    { text: "Khi sử dụng công nghệ quá mức sẽ làm giảm ___ giữa người với người.", ans: "giao tiếp trực tiếp", hint: "Gồm 4 tiếng, bắt đầu bằng 'giao...'" },
+                    { text: "Sản phẩm công nghệ giúp nâng cao năng suất lao động và ___.", ans: "chất lượng cuộc sống", hint: "Gồm 4 tiếng: chất lượng..." },
+                    { text: "Mặt trái khi sử dụng các sản phẩm công nghệ là ___ vào sản phẩm công nghệ.", ans: "lệ thuộc", hint: "Gồm 2 tiếng, bắt đầu bằng 'lệ...'" },
+                    { text: "Sáng chế giúp đời sống con người ___ và văn minh hơn.", ans: "tiện nghi", hint: "Gồm 2 tiếng, bắt đầu bằng 'tiện...'" },
+                    { text: "Tô-mát Ê-đi-xơn có đức tính đáng quý là ___ và ham tìm tòi, học hỏi.", ans: "kiên trì", hint: "Gồm 2 tiếng, không bỏ cuộc" },
+                    { text: "Giêm Oát tích cực nghiên cứu ___, cải tiến để động cơ hoạt động hiệu quả hơn.", ans: "động cơ hơi nước", hint: "Gồm 4 tiếng: động cơ..." },
+                    { text: "Bước 1 thiết kế sản phẩm là hình thành ___ về sản phẩm.", ans: "ý tưởng", hint: "Gồm 2 tiếng: ý..." },
+                    { text: "Số điện thoại gọi công an là ___.", ans: "113", hint: "Có 3 chữ số bắt đầu bằng 11" }
+                ]
+            },
+            {
+                id: 2, title: "Đề số 2",
+                questions: [
+                    { text: "Nằm xem điện thoại trong thời gian dài gây ___, ảnh hưởng đến thị lực và sức khỏe.", ans: "mỏi mắt", hint: "Gồm 2 tiếng, xảy ra ở mắt" },
+                    { text: "Ánh sáng từ màn hình khiến mắt phải điều tiết nhiều, đồng thời làm cơ thể khó đi vào ___.", ans: "giấc ngủ", hint: "Gồm 2 tiếng: giấc..." },
+                    { text: "Ngồi chơi máy tính sai tư thế lâu có thể gây mỏi mắt, đau lưng, đau cổ, ảnh hưởng đến ___.", ans: "cột sống", hint: "Gồm 2 tiếng, ở lưng" },
+                    { text: "Để bảo vệ mắt, nên nghỉ ngơi ___ phút sau mỗi 30 phút sử dụng thiết bị.", ans: "5-10", alts: ["5 - 10", "5 đến 10"], hint: "Khoảng từ 5 đến 10" },
+                    { text: "Bước 2 thiết kế là ___ sản phẩm và lựa chọn vật liệu, dụng cụ.", ans: "vẽ phác thảo", hint: "Gồm 3 tiếng: vẽ..." },
+                    { text: "Bước 3 của quá trình thiết kế sản phẩm công nghệ là làm ___.", ans: "sản phẩm mẫu", hint: "Gồm 3 tiếng: sản phẩm..." },
+                    { text: "Số điện thoại Tổng đài Quốc gia bảo vệ trẻ em là ___.", ans: "111", hint: "Ba chữ số giống nhau" },
+                    { text: "Số điện thoại dịch vụ gọi cứu hoả là ___.", ans: "114", hint: "11..." }
+                ]
+            },
+            {
+                id: 3, title: "Đề số 3",
+                questions: [
+                    { text: "Nên bật đủ ___ khi xem điện thoại và không dùng thiết bị trong bữa ăn.", ans: "ánh sáng", hint: "Gồm 2 tiếng: ánh..." },
+                    { text: "Không dùng điện thoại hay tivi trong ___.", ans: "bữa ăn", hint: "Gồm 2 tiếng: bữa..." },
+                    { text: "Vai trò của sáng chế là tạo ra sản phẩm mới, ___ sản phẩm và thúc đẩy công nghệ.", ans: "cải tiến", hint: "Gồm 2 tiếng: làm cho tốt hơn" },
+                    { text: "Dù trải qua nhiều lần thất bại, Tô-mát Ê-đi-xơn vẫn tiếp tục nghiên cứu và ___ đến khi thành công.", ans: "thử nghiệm", hint: "Gồm 2 tiếng: thử..." },
+                    { text: "Nhà sáng chế cần có đức tính ham tìm tòi, học hỏi, tò mò khoa học, chịu khó ___.", ans: "quan sát", hint: "Gồm 2 tiếng: nhìn kỹ xung quanh" },
+                    { text: "Bước 4 của quá trình thiết kế sản phẩm là đánh giá và ___ sản phẩm.", ans: "hoàn thiện", hint: "Gồm 2 tiếng: hoàn..." },
+                    { text: "Số điện thoại dịch vụ gọi tìm kiếm, cứu nạn là ___.", ans: "112", hint: "11..." },
+                    { text: "Số điện thoại dịch vụ gọi cấp cứu y tế là ___.", ans: "115", hint: "11..." }
+                ]
+            },
+            {
+                id: 4, title: "Đề số 4",
+                questions: [
+                    { text: "Khi sử dụng điện thoại ở nơi công cộng, cần chào hỏi ___ khi bắt đầu cuộc gọi.", ans: "lễ phép", hint: "Gồm 2 tiếng: thể hiện sự ngoan ngoãn" },
+                    { text: "Khi nghe điện thoại nơi công cộng, cần nói vừa đủ nghe và chú ý ___ người nói.", ans: "lắng nghe", hint: "Gồm 2 tiếng: lắng..." },
+                    { text: "Để đảm bảo an toàn, ___ sử dụng điện thoại khi đang sạc pin.", ans: "không", alts: ["không nên"], hint: "1 tiếng, phủ định" },
+                    { text: "Vừa sạc pin vừa dùng điện thoại có nguy cơ bị điện giật, ___ và chai pin.", ans: "cháy nổ", hint: "Gồm 2 tiếng: cháy..." },
+                    { text: "Khi người lạ yêu cầu cung cấp thông tin cá nhân, em nên ___ và báo cho bố mẹ biết.", ans: "từ chối", hint: "Gồm 2 tiếng: không đồng ý" },
+                    { text: "Dùng điện thoại trong bữa cơm khi ông bà hỏi chuyện là chưa phù hợp với quy tắc ___.", ans: "giao tiếp", hint: "Gồm 2 tiếng: nói chuyện, ứng xử" },
+                    { text: "Trong giao tiếp, chúng ta cần thể hiện sự tôn trọng, ___ và quan tâm đến mọi người.", ans: "lịch sự", hint: "Gồm 2 tiếng: lịch..." },
+                    { text: "Để sản phẩm công nghệ phát huy tốt, chỉ sử dụng điện thoại khi ___.", ans: "cần thiết", hint: "Gồm 2 tiếng: cần..." }
+                ]
+            },
+            {
+                id: 5, title: "Đề số 5",
+                questions: [
+                    { text: "Thử nghiệm sản phẩm giúp phát hiện những ___ để điều chỉnh thiết kế.", ans: "hạn chế", hint: "Gồm 2 tiếng: điểm chưa tốt" },
+                    { text: "Khi vẽ phác thảo, cần lựa chọn hình dạng, ___ và vật liệu phù hợp.", ans: "kích thước", hint: "Gồm 2 tiếng: to nhỏ, dài ngắn" },
+                    { text: "Ngồi máy tính quá lâu, sai tư thế khiến các cơ và mắt phải ___ liên tục không được nghỉ ngơi.", ans: "hoạt động", hint: "Gồm 2 tiếng: hoạt..." },
+                    { text: "Những đức tính của nhà sáng chế giúp họ vượt qua khó khăn, khắc phục ___.", ans: "sai sót", hint: "Gồm 2 tiếng: lỗi lầm" },
+                    { text: "Nhà sáng chế không ngại khó khăn, vất vả, không sợ ___.", ans: "thất bại", hint: "Gồm 2 tiếng: trái nghĩa thành công" },
+                    { text: "Cung cấp thông tin cá nhân cho người lạ có thể gây ___ cho bản thân và gia đình.", ans: "mất an toàn", hint: "Gồm 3 tiếng: mất..." },
+                    { text: "Khi làm hộp đựng bút, vai trò thiết kế đầu tiên là hình thành ý tưởng phù hợp với ___ sử dụng.", ans: "mục đích", hint: "Gồm 2 tiếng: mục..." },
+                    { text: "Biểu tượng chiếc máy bay trên điện thoại là chế độ ___.", ans: "máy bay", hint: "Gồm 2 tiếng" }
+                ]
+            },
+            {
+                id: 6, title: "Đề số 6",
+                questions: [
+                    { text: "Khi sử dụng công nghệ quá mức làm ___ giao tiếp trực tiếp giữa người với người.", ans: "giảm", hint: "1 tiếng, trái nghĩa với 'tăng'" },
+                    { text: "Sản phẩm công nghệ giúp nâng cao ___ lao động và chất lượng cuộc sống.", ans: "năng suất", hint: "Gồm 2 tiếng: năng..." },
+                    { text: "Đức tính của Giêm Oát gồm: ham tìm tòi, học hỏi, tò mò khoa học, kiên trì, ___.", ans: "nhẫn nại", hint: "Gồm 2 tiếng: nhẫn..." },
+                    { text: "Sáng chế góp phần tạo ra ___ mới và cải tiến sản phẩm.", ans: "sản phẩm", hint: "Gồm 2 tiếng: sản..." },
+                    { text: "Bước 2 thiết kế là vẽ phác thảo và lựa chọn vật liệu, ___.", ans: "dụng cụ", hint: "Gồm 2 tiếng: kéo, thước, keo..." },
+                    { text: "Vừa ăn vừa xem điện thoại, tivi là thói quen ___.", ans: "chưa hợp lý", alts: ["không hợp lý"], hint: "Gồm 3 tiếng: chưa..." },
+                    { text: "Biểu tượng các vạch cong tỏa ra trên điện thoại là mức sóng ___.", ans: "wifi", alts: ["wi-fi"], hint: "Mạng không dây" },
+                    { text: "Biểu tượng màu xanh lá cây hình ống nghe là ___ cuộc gọi.", ans: "thực hiện", hint: "Gồm 2 tiếng: thực..." }
+                ]
+            },
+            {
+                id: 7, title: "Đề số 7",
+                questions: [
+                    { text: "Biểu tượng màu đỏ hình ống nghe trên điện thoại là ___ cuộc gọi.", ans: "kết thúc", hint: "Gồm 2 tiếng: kết..." },
+                    { text: "Biểu tượng viên pin có tia sét ở giữa cho biết điện thoại đang ___.", ans: "sạc pin", hint: "Gồm 2 tiếng: sạc..." },
+                    { text: "Biểu tượng các cột dọc tăng dần trên điện thoại là mức sóng ___.", ans: "điện thoại", hint: "Gồm 2 tiếng" },
+                    { text: "Số 111 dùng để gọi Tổng đài điện thoại Quốc gia ___.", ans: "bảo vệ trẻ em", hint: "Gồm 4 tiếng: bảo vệ..." },
+                    { text: "Số 112 dùng để gọi ___.", ans: "tìm kiếm, cứu nạn", alts: ["tìm kiếm cứu nạn"], hint: "Tìm kiếm, ..." },
+                    { text: "Vừa cắm sạc pin vừa dùng điện thoại gây giảm tuổi thọ và gây ___ pin.", ans: "chai", hint: "1 tiếng: pin bị yếu dần" },
+                    { text: "Để thay đổi thói quen dùng điện thoại sai cách, em cần ngồi đúng ___.", ans: "tư thế", hint: "Gồm 2 tiếng: tư..." },
+                    { text: "Bước 1 của thiết kế sản phẩm công nghệ là ___.", ans: "hình thành ý tưởng", hint: "Gồm 4 tiếng: hình thành..." }
+                ]
+            },
+            {
+                id: 8, title: "Đề số 8",
+                questions: [
+                    { text: "Tô-mát Ê-đi-xơn có đức tính kiên trì và ham tìm tòi, ___.", ans: "học hỏi", hint: "Gồm 2 tiếng: học..." },
+                    { text: "Giêm Oát cải tiến động cơ hơi nước để động cơ hoạt động ___ hơn.", ans: "hiệu quả", hint: "Gồm 2 tiếng: hiệu..." },
+                    { text: "Nằm xem điện thoại trong phòng ___ là thói quen gây hại cho mắt.", ans: "tối", hint: "1 tiếng, thiếu ánh sáng" },
+                    { text: "Khi làm sản phẩm thủ công bằng bìa cứng, Bước 3 là làm ___.", ans: "sản phẩm mẫu", hint: "Gồm 3 tiếng" },
+                    { text: "Nhà sáng chế cần tạo ra những ___ có ích cho cuộc sống.", ans: "phát minh", hint: "Gồm 2 tiếng: phát..." },
+                    { text: "Không nên vừa sạc pin vừa sử dụng điện thoại vì có nguy cơ bị ___.", ans: "điện giật", alts: ["cháy nổ"], hint: "Gồm 2 tiếng: điện..." },
+                    { text: "Số điện thoại 114 gọi dịch vụ ___.", ans: "cứu hoả", alts: ["cứu hỏa"], hint: "Gồm 2 tiếng" },
+                    { text: "Số điện thoại 115 gọi dịch vụ ___.", ans: "cấp cứu y tế", hint: "Gồm 4 tiếng" }
+                ]
+            },
+            {
+                id: 9, title: "Đề số 9",
+                questions: [
+                    { text: "Thiết kế giúp hình thành ý tưởng phù hợp với ___ sử dụng.", ans: "mục đích", hint: "Gồm 2 tiếng" },
+                    { text: "Trong quá trình thiết kế, vẽ phác thảo xong em sẽ làm ___.", ans: "sản phẩm mẫu", hint: "Gồm 3 tiếng" },
+                    { text: "Mặt trái khi sử dụng sản phẩm công nghệ là ___ vào sản phẩm công nghệ.", ans: "lệ thuộc", hint: "Gồm 2 tiếng" },
+                    { text: "Ngồi chơi máy tính quá lâu, ít vận động có thể gây mỏi mắt, đau lưng và ___.", ans: "đau cổ", hint: "Gồm 2 tiếng: ở cổ" },
+                    { text: "Nghỉ ngơi 5-10 phút sau mỗi ___ phút sử dụng thiết bị công nghệ.", ans: "30", hint: "Một nửa giờ" },
+                    { text: "Biểu tượng cuốn sổ có hình người là ___ điện thoại.", ans: "danh bạ", hint: "Gồm 2 tiếng: lưu số" },
+                    { text: "Biểu tượng viên pin gần cạn là ___.", ans: "pin yếu", hint: "Gồm 2 tiếng" },
+                    { text: "Khi có người lạ gọi hỏi địa chỉ nhà, em cần từ chối và báo cho ___ biết.", ans: "bố mẹ", hint: "Gồm 2 tiếng" }
+                ]
+            },
+            {
+                id: 10, title: "Đề số 10",
+                questions: [
+                    { text: "Sáng chế giúp thúc đẩy sự phát triển của ___.", ans: "công nghệ", hint: "Gồm 2 tiếng" },
+                    { text: "Hai nhà sáng chế được học trong bài là Tô-mát Ê-đi-xơn và ___.", ans: "Giêm Oát", hint: "Người cải tiến động cơ hơi nước" },
+                    { text: "Để thiết kế sản phẩm công nghệ, em cần thực hiện ___ bước chính.", ans: "4", alts: ["bốn"], hint: "Số chẵn giữa 3 và 5" },
+                    { text: "Bước cuối cùng của quá trình thiết kế là đánh giá và ___ sản phẩm.", ans: "hoàn thiện", hint: "Gồm 2 tiếng" },
+                    { text: "Khi nghe điện thoại nơi công cộng, cần ___ lễ phép khi bắt đầu cuộc gọi.", ans: "chào hỏi", hint: "Gồm 2 tiếng" },
+                    { text: "Số điện thoại gọi công an là ___.", ans: "113", hint: "11..." },
+                    { text: "Không nên dùng điện thoại hay tivi trong ___ để tôn trọng mọi người.", ans: "bữa cơm", alts: ["bữa ăn"], hint: "Gồm 2 tiếng" },
+                    { text: "Vừa sạc pin vừa sử dụng điện thoại gây ảnh hưởng xấu đến ___.", ans: "sức khỏe", alts: ["sức khoẻ"], hint: "Gồm 2 tiếng" }
+                ]
             }
+        ];
+
+        /* =========================================================
+           5. LƯU TRỮ TIẾN ĐỘ (LOCALSTORAGE)
+           ========================================================= */
+        let progress = {
+            stars: 0,
+            reviewedCount: 0,
+            reviewIndex: 0,
+            reviewScore: 0,
+            fill25Done: {}, // { 1: true, 2: true, ... }
+            examBest: {} // { 1: 8, 2: 7, ... }
+        };
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem('thayrua_congnghe5_hki');
+                if (saved) progress = { ...progress, ...JSON.parse(saved) };
+            } catch (e) {}
+            updateGlobalStats();
         }
 
-        function shuffleArray(array) {
-            const arr = [...array];
-            for (let i = arr.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [arr[i], arr[j]] = [arr[j], arr[i]];
-            }
-            return arr;
+        function saveProgress() {
+            try {
+                localStorage.setItem('thayrua_congnghe5_hki', JSON.stringify(progress));
+            } catch (e) {}
+            updateGlobalStats();
         }
 
-        function startMode(mode, subject) {
-            playSound('click');
-            currentMode = mode;
-            currentSubject = subject;
-            currentIndex = 0;
-            examCorrectCount = 0;
-
-            if (subject === 'all') {
-                const combined = [
-                    ...questionBank.congnghe.map(q => ({ ...q, cat: 'Công nghệ' })),
-                    ...questionBank.lsdl.map(q => ({ ...q, cat: 'Lịch sử & Địa lí' }))
-                ];
-                currentQuestions = shuffleArray(combined).slice(0, 15);
-                setTurtleText("Chế độ Thi Thử bắt đầu! Hoàn thành 15 câu hỏi nhé!", 'talk');
-            } else {
-                const catName = subject === 'congnghe' ? 'Công nghệ' : 'Lịch sử & Địa lí';
-                currentQuestions = shuffleArray(questionBank[subject].map(q => ({ ...q, cat: catName })));
-                setTurtleText(`Cùng Thầy ôn tập môn ${catName} nào!`, 'talk');
-            }
-
-            showScreen('quiz');
-            renderQuestion();
-        }
-
-        function retryMode() {
-            startMode(currentMode, currentSubject);
-        }
-
-        function renderQuestion() {
-            const q = currentQuestions[currentIndex];
-            document.getElementById('quiz-badge').textContent = q.cat;
-            document.getElementById('quiz-progress-text').textContent = `Câu ${currentIndex + 1} / ${currentQuestions.length}`;
-            const percent = ((currentIndex + 1) / currentQuestions.length) * 100;
-            document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
-            document.getElementById('question-text').textContent = q.q;
-            document.getElementById('explanation-box').classList.add('hidden');
-
-            const container = document.getElementById('options-container');
-            container.innerHTML = '';
-
-            // Shuffle options while keeping track of the correct one
-            const optionItems = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
-            const shuffledOpts = shuffleArray(optionItems);
-
-            const labels = ['A', 'B', 'C', 'D'];
-            shuffledOpts.forEach((opt, i) => {
-                const btn = document.createElement('button');
-                btn.className = "option-btn btn-3d bg-white hover:bg-sky-50 border-2 border-slate-200 text-slate-800 rounded-xl p-2 sm:p-2.5 text-left font-bold text-xs sm:text-sm flex items-start gap-2 leading-tight";
-                btn.innerHTML = `
-                    <span class="bg-sky-100 text-sky-700 font-black rounded-md px-1.5 py-0.5 text-[10px] sm:text-xs shrink-0 mt-0.5">${labels[i]}</span>
-                    <span>${opt.text}</span>
-                `;
-                btn.onclick = () => handleAnswer(btn, opt.isCorrect, q.explain);
-                container.appendChild(btn);
-            });
-        }
-
-        function handleAnswer(clickedBtn, isCorrect, explainText) {
-            // Disable all buttons
-            const allBtns = document.querySelectorAll('.option-btn');
-            allBtns.forEach(b => b.disabled = true);
-
-            if (isCorrect) {
-                playSound('correct');
-                clickedBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-800');
-                clickedBtn.classList.add('bg-emerald-500', 'border-emerald-600', 'text-white');
-                totalScore += 10;
-                examCorrectCount++;
-                document.getElementById('score-display').textContent = totalScore;
-                setTurtleText("Giỏi quá! Chính xác rồi!", 'happy');
-                spawnConfettiBurst(12);
-            } else {
-                playSound('wrong');
-                clickedBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-800');
-                clickedBtn.classList.add('bg-rose-500', 'border-rose-600', 'text-white');
-                setTurtleText("Ôi nhầm một chút rồi, cùng xem giải thích nhé!", 'sad');
-            }
-
-            if (currentMode === 'practice') {
-                const expBox = document.getElementById('explanation-box');
-                const expTitle = document.getElementById('explanation-title');
-                const expText = document.getElementById('explanation-text');
-                expTitle.textContent = isCorrect ? "🎉 Chính xác!" : "💡 Ghi nhớ nhé:";
-                expTitle.className = isCorrect ? "font-black text-emerald-700 text-xs sm:text-sm mb-0.5" : "font-black text-rose-600 text-xs sm:text-sm mb-0.5";
-                expBox.className = isCorrect
-                    ? "mt-2.5 p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-200"
-                    : "mt-2.5 p-2.5 rounded-xl bg-rose-50 border-2 border-rose-200";
-                expText.textContent = explainText;
-                expBox.classList.remove('hidden');
-            } else {
-                // In Exam mode, auto-advance after a short delay
-                setTimeout(() => {
-                    nextQuestion();
-                }, 900);
-            }
-        }
-
-        function nextQuestion() {
-            currentIndex++;
-            if (currentIndex < currentQuestions.length) {
-                renderQuestion();
-            } else {
-                showResult();
-            }
-        }
-
-        function showResult() {
-            playSound('win');
-            showScreen('result');
-            const total = currentQuestions.length;
-            const scoreOutOf10 = ((examCorrectCount / total) * 10).toFixed(1).replace('.0', '');
-            document.getElementById('result-score').textContent = `${examCorrectCount} / ${total} (${scoreOutOf10} điểm)`;
-
-            if (examCorrectCount / total >= 0.8) {
-                document.getElementById('result-emoji').textContent = "🏆";
-                document.getElementById('result-title').textContent = "Xuất Sắc Quá Kỳ Minh Ơi!";
-                document.getElementById('result-subtitle').textContent = "Con đã nắm rất vững kiến thức Học kì 1 rồi!";
-                setTurtleText("Thầy tự hào về con lắm! Xứng đáng 10 điểm!", 'happy');
-                spawnConfettiBurst(40);
-            } else if (examCorrectCount / total >= 0.5) {
-                document.getElementById('result-emoji').textContent = "🌟";
-                document.getElementById('result-title').textContent = "Làm Tốt Lắm!";
-                document.getElementById('result-subtitle').textContent = "Ôn thêm một chút nữa là sẽ đạt điểm tối đa nhé!";
-                setTurtleText("Cố thêm một chút nữa là giỏi nhất lớp rồi!", 'happy');
-                spawnConfettiBurst(20);
-            } else {
-                document.getElementById('result-emoji').textContent = "💪";
-                document.getElementById('result-title').textContent = "Cố Gắng Lên Nào!";
-                document.getElementById('result-subtitle').textContent = "Hãy ôn lại bài cùng Thầy Rùa rồi thi lại nhé!";
-                setTurtleText("Đừng buồn nhé, làm lại cùng Thầy là nhớ ngay!", 'talk');
-            }
+        function updateGlobalStats() {
+            document.getElementById('global-stars').textContent = progress.stars;
+            document.getElementById('stat-reviewed').textContent = Math.min(progress.reviewedCount, 50);
+            document.getElementById('stat-fill25').textContent = Object.keys(progress.fill25Done || {}).length;
+            document.getElementById('stat-exams').textContent = Object.keys(progress.examBest).length;
         }
 
         /* =========================================================
-           4. THREE.JS 3D SCENE (Thầy Rùa & Floating Island)
+           6. LỜI THOẠI & TƯƠNG TÁC THẦY RÙA
            ========================================================= */
-        let scene, camera, renderer;
-        let turtleGroup, headGroup, islandGroup;
+        const encouragingTips = [
+            "Nhớ nhé: 111 Bảo vệ trẻ em, 112 Cứu nạn, 113 Công an, 114 Cứu hoả, 115 Cấp cứu! 📞",
+            "Tô-mát Ê-đi-xơn và Giêm Oát đều rất kiên trì và ham học hỏi. Em cũng làm được! 💡",
+            "Thiết kế có 4 bước: Ý tưởng → Phác thảo & chọn vật liệu → Làm mẫu → Đánh giá & hoàn thiện! ✂️",
+            "Cứ mỗi 30 phút dùng máy tính hay điện thoại, em nhớ nghỉ 5-10 phút cho mắt nhé! 👀",
+            "Tuyệt đối không vừa sạc pin vừa dùng điện thoại nha em! Rất nguy hiểm đấy! ⚡",
+            "Làm chậm mà chắc, đọc kỹ từng câu hỏi là bí quyết đạt điểm 10 đấy! 🌟",
+            "Khi người lạ gọi hỏi thông tin cá nhân, em từ chối ngay và báo cho bố mẹ nhé! 🛡️"
+        ];
+
+        function teacherSay(text) {
+            const el = document.getElementById('teacher-speech');
+            el.style.animation = 'none';
+            el.offsetHeight; // trigger reflow
+            el.style.animation = null;
+            el.textContent = text;
+        }
+
+        /* =========================================================
+           7. DỰNG CẢNH 3D & THẦY RÙA BẰNG THREE.JS
+           ========================================================= */
+        let scene, camera, renderer, turtleGroup, headGroup, leftArm, rightArm, leftEye, rightEye;
+        let turtleAction = 'idle'; // 'idle', 'jump', 'celebrate', 'shake'
+        let actionTimer = 0;
         let clouds = [];
-        let confettiParticles = [];
-        let isDragging = false;
-        let previousMouseX = 0;
-        let targetRotationY = 0;
-        let currentRotationY = 0;
-        let clock = new THREE.Clock();
 
-        // Raycaster for clicking/tapping the 3D Turtle
-        const raycaster = new THREE.Raycaster();
-        const pointer = new THREE.Vector2();
+        function initThreeScene() {
+            const container = document.getElementById('three-container');
+            const w = container.clientWidth || 400;
+            const h = container.clientHeight || 350;
 
-        function initThreeJS() {
-            const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x9bd7ff);
+            scene.fog = new THREE.Fog(0xbde6ff, 12, 32);
 
-            // Camera positioned slightly elevated looking down at the turtle
-            const isMobilePortrait = window.innerHeight > window.innerWidth;
-            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-            if (isMobilePortrait) {
-                camera.position.set(0, 2.2, 11.5);
-                camera.lookAt(0, -1.5, 0); // Push the island & turtle UP on portrait screens
-            } else {
-                camera.position.set(0, 3.0, 9.2);
-                camera.lookAt(0, -0.3, 0); // Push slightly UP on landscape/iPad
-            }
+            camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+            camera.position.set(0, 2.8, 7.2);
+            camera.lookAt(0, 1.0, 0);
 
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setSize(w, h);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             container.appendChild(renderer.domElement);
 
-            // Lights
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
-            scene.add(ambientLight);
+            // Ánh sáng
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x86efac, 0.9);
+            scene.add(hemiLight);
 
-            const dirLight = new THREE.DirectionalLight(0xfff5e4, 0.9);
-            dirLight.position.set(5, 10, 6);
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+            dirLight.position.set(5, 9, 6);
             dirLight.castShadow = true;
             dirLight.shadow.mapSize.width = 1024;
             dirLight.shadow.mapSize.height = 1024;
             scene.add(dirLight);
 
-            // Build World
-            buildIsland();
-            buildTurtle();
-            buildClouds();
+            // Hòn đảo cỏ xanh
+            const islandGeo = new THREE.CylinderGeometry(3.2, 2.6, 1.1, 32);
+            const islandMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.8 });
+            const island = new THREE.Mesh(islandGeo, islandMat);
+            island.position.y = -0.55;
+            island.receiveShadow = true;
+            scene.add(island);
 
-            // Event Listeners for interaction & resize
-            window.addEventListener('resize', onWindowResize);
-            container.addEventListener('mousedown', onPointerDown);
-            window.addEventListener('mousemove', onPointerMove);
-            window.addEventListener('mouseup', onPointerUp);
-            container.addEventListener('touchstart', onTouchStart, { passive: true });
-            window.addEventListener('touchmove', onTouchMove, { passive: true });
-            window.addEventListener('touchend', onPointerUp);
-
-            animate();
-        }
-
-        function buildIsland() {
-            islandGroup = new THREE.Group();
-
-            // Grass top
-            const grassGeo = new THREE.CylinderGeometry(3.2, 3.0, 0.6, 24);
-            const grassMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.8 });
-            const grass = new THREE.Mesh(grassGeo, grassMat);
-            grass.position.y = -0.3;
-            grass.receiveShadow = true;
-            islandGroup.add(grass);
-
-            // Dirt bottom (cone)
-            const dirtGeo = new THREE.CylinderGeometry(2.9, 0.8, 1.8, 16);
-            const dirtMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.9 });
+            // Đất dưới đảo
+            const dirtGeo = new THREE.CylinderGeometry(2.6, 1.9, 0.7, 32);
+            const dirtMat = new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.9 });
             const dirt = new THREE.Mesh(dirtGeo, dirtMat);
-            dirt.position.y = -1.5;
-            islandGroup.add(dirt);
+            dirt.position.y = -1.45;
+            scene.add(dirt);
 
-            // Cute little tree on the left
-            const trunk = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.15, 0.2, 1.2, 8),
-                new THREE.MeshStandardMaterial({ color: 0x78350f })
-            );
-            trunk.position.set(-2.0, 0.6, -1.0);
-            trunk.castShadow = true;
-            islandGroup.add(trunk);
+            // Mặt ao xanh mát xung quanh
+            const waterGeo = new THREE.CylinderGeometry(8.5, 8.5, 0.2, 32);
+            const waterMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.85 });
+            const water = new THREE.Mesh(waterGeo, waterMat);
+            water.position.y = -1.2;
+            scene.add(water);
 
-            const foliageMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
-            const leaf1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), foliageMat);
-            leaf1.position.set(-2.0, 1.4, -1.0);
-            leaf1.castShadow = true;
-            islandGroup.add(leaf1);
-
-            // Small decorative flowers
-            const flowerColors = [0xf43f5e, 0xfbbf24, 0x38bdf8];
-            for (let i = 0; i < 6; i++) {
-                const angle = (i / 6) * Math.PI * 2 + 0.3;
-                const radius = 2.1 + Math.random() * 0.5;
-                const flower = new THREE.Mesh(
-                    new THREE.DodecahedronGeometry(0.12, 0),
-                    new THREE.MeshStandardMaterial({ color: flowerColors[i % 3] })
+            // Cây xanh stylize bên trái & phải
+            function createTree(x, z, scale = 1) {
+                const g = new THREE.Group();
+                const trunk = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.18, 0.24, 1.2, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.9 })
                 );
-                flower.position.set(Math.cos(angle) * radius, 0.08, Math.sin(angle) * radius);
-                islandGroup.add(flower);
+                trunk.position.y = 0.6;
+                trunk.castShadow = true;
+                g.add(trunk);
+
+                const foliageMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+                const f1 = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), foliageMat);
+                f1.position.set(0, 1.45, 0);
+                f1.castShadow = true;
+                g.add(f1);
+
+                const f2 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 }));
+                f2.position.set(0.35, 1.85, 0.1);
+                g.add(f2);
+
+                g.position.set(x, 0, z);
+                g.scale.setScalar(scale);
+                scene.add(g);
             }
+            createTree(-2.1, -1.2, 1.0);
+            createTree(2.15, -1.0, 0.85);
 
-            scene.add(islandGroup);
-        }
+            // Hoa nhỏ trang trí
+            const flowerColors = [0xf43f5e, 0xfbbf24, 0xc084fc, 0xfb7185];
+            [[-1.6, 1.4], [-1.9, 0.5], [1.7, 1.2], [1.4, 1.7], [-0.8, 2.0]].forEach((pos, idx) => {
+                const fg = new THREE.Group();
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+                stem.position.y = 0.14;
+                fg.add(stem);
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshStandardMaterial({ color: flowerColors[idx % flowerColors.length] }));
+                head.position.y = 0.28;
+                fg.add(head);
+                fg.position.set(pos[0], 0, pos[1]);
+                scene.add(fg);
+            });
 
-        function buildTurtle() {
+            // Mây trôi nhẹ
+            function createCloud(x, y, z) {
+                const cg = new THREE.Group();
+                const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+                [[-0.45, 0, 0.35], [0, 0.12, 0.48], [0.45, 0, 0.33]].forEach(c => {
+                    const puff = new THREE.Mesh(new THREE.SphereGeometry(c[2], 12, 12), mat);
+                    puff.position.set(c[0], c[1], 0);
+                    cg.add(puff);
+                });
+                cg.position.set(x, y, z);
+                scene.add(cg);
+                clouds.push(cg);
+            }
+            createCloud(-3.5, 4.2, -3.5);
+            createCloud(2.8, 4.6, -4.2);
+
+            // ====== THẦY RÙA DỄ THƯƠNG ======
             turtleGroup = new THREE.Group();
-            turtleGroup.position.set(0, 0.1, 0);
-
-            const skinMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.6 });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.5 });
+            const bellyMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.6 });
             const shellMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 });
-            const bellyMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.7 });
+            const shellRimMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
 
-            // Shell (Domed top)
-            const shellGeo = new THREE.SphereGeometry(1.1, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-            const shell = new THREE.Mesh(shellGeo, shellMat);
-            shell.scale.set(1, 0.75, 1.15);
-            shell.position.y = 0.35;
+            // Thân/bụng
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(1.0, 24, 24), bellyMat);
+            belly.scale.set(1.0, 0.45, 1.1);
+            belly.position.y = 0.55;
+            belly.castShadow = true;
+            turtleGroup.add(belly);
+
+            // Mai rùa
+            const shell = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), shellMat);
+            shell.scale.set(1.02, 0.95, 1.12);
+            shell.position.y = 0.62;
             shell.castShadow = true;
             turtleGroup.add(shell);
 
-            // Shell rim
-            const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.12, 8, 20), bellyMat);
+            // Viền mai
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(1.03, 0.1, 10, 32), shellRimMat);
             rim.rotation.x = Math.PI / 2;
-            rim.scale.set(1, 1.15, 1);
-            rim.position.y = 0.35;
+            rim.scale.set(1.02, 1.1, 1);
+            rim.position.y = 0.62;
             turtleGroup.add(rim);
 
-            // 4 Cute Legs
-            const legGeo = new THREE.CylinderGeometry(0.22, 0.25, 0.45, 10);
-            const legPositions = [
-                [-0.75, 0.2, 0.7], [0.75, 0.2, 0.7],
-                [-0.75, 0.2, -0.7], [0.75, 0.2, -0.7]
-            ];
-            legPositions.forEach(pos => {
-                const leg = new THREE.Mesh(legGeo, skinMat);
-                leg.position.set(...pos);
-                leg.castShadow = true;
-                turtleGroup.add(leg);
-            });
+            // 4 chân / tay
+            const legGeo = new THREE.SphereGeometry(0.28, 16, 16);
+            leftArm = new THREE.Mesh(legGeo, skinMat);
+            leftArm.scale.set(1.2, 0.75, 0.8);
+            leftArm.position.set(-1.05, 0.68, 0.55);
+            leftArm.castShadow = true;
+            turtleGroup.add(leftArm);
 
-            // Tail
-            const tail = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.45, 8), skinMat);
-            tail.rotation.x = -Math.PI / 2 - 0.3;
-            tail.position.set(0, 0.3, -1.3);
-            turtleGroup.add(tail);
+            rightArm = new THREE.Mesh(legGeo, skinMat);
+            rightArm.scale.set(1.2, 0.75, 0.8);
+            rightArm.position.set(1.05, 0.68, 0.55);
+            rightArm.castShadow = true;
+            turtleGroup.add(rightArm);
 
-            // Head Group (for nodding/talking animations)
+            const backL = new THREE.Mesh(legGeo, skinMat);
+            backL.scale.set(0.9, 0.7, 1.1);
+            backL.position.set(-0.75, 0.35, -0.78);
+            turtleGroup.add(backL);
+
+            const backR = new THREE.Mesh(legGeo, skinMat);
+            backR.scale.set(0.9, 0.7, 1.1);
+            backR.position.set(0.75, 0.35, -0.78);
+            turtleGroup.add(backR);
+
+            // Đầu Thầy Rùa
             headGroup = new THREE.Group();
-            headGroup.position.set(0, 0.65, 1.15);
+            headGroup.position.set(0, 1.18, 1.05);
 
-            const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 16), skinMat);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 24), skinMat);
+            head.scale.set(1.05, 0.95, 1.0);
             head.castShadow = true;
             headGroup.add(head);
 
-            // Eyes
-            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
-            const eyeLeft = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), eyeMat);
-            eyeLeft.position.set(-0.2, 0.12, 0.42);
-            const eyeRight = eyeLeft.clone();
-            eyeRight.position.x = 0.2;
-            headGroup.add(eyeLeft, eyeRight);
+            // Mắt
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+            leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), eyeMat);
+            leftEye.position.set(-0.22, 0.12, 0.51);
+            headGroup.add(leftEye);
 
-            // Teacher Glasses! (Cute round gold frames)
-            const glassMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 });
-            const lensL = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 8, 16), glassMat);
-            lensL.position.set(-0.2, 0.12, 0.45);
-            const lensR = lensL.clone();
-            lensR.position.x = 0.2;
+            rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), eyeMat);
+            rightEye.position.set(0.22, 0.12, 0.51);
+            headGroup.add(rightEye);
+
+            // Má hồng
+            const cheekMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, transparent: true, opacity: 0.6 });
+            const cL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), cheekMat);
+            cL.scale.set(1.1, 0.6, 0.4);
+            cL.position.set(-0.34, -0.06, 0.46);
+            headGroup.add(cL);
+            const cR = cL.clone();
+            cR.position.x = 0.34;
+            headGroup.add(cR);
+
+            // Kính tròn thầy giáo
+            const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 });
+            const ringL = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 8, 24), glassMat);
+            ringL.position.set(-0.22, 0.12, 0.55);
+            headGroup.add(ringL);
+            const ringR = ringL.clone();
+            ringR.position.x = 0.22;
+            headGroup.add(ringR);
             const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6), glassMat);
             bridge.rotation.z = Math.PI / 2;
-            bridge.position.set(0, 0.12, 0.45);
-            headGroup.add(lensL, lensR, bridge);
+            bridge.position.set(0, 0.12, 0.56);
+            headGroup.add(bridge);
 
-            // Graduation Cap (Mũ Cử Nhân Thầy Rùa)
-            const capMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.6 });
-            const capBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.2, 16), capMat);
-            capBase.position.y = 0.42;
-            const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.05, 0.75), capMat);
-            capTop.position.y = 0.55;
+            // Mũ tốt nghiệp / thầy giáo
+            const capBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.22, 20), new THREE.MeshStandardMaterial({ color: 0x1e3a8a }));
+            capBase.position.set(0, 0.5, 0);
+            headGroup.add(capBase);
+
+            const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 0.76), new THREE.MeshStandardMaterial({ color: 0x1e40af }));
+            capTop.position.set(0, 0.62, 0);
             capTop.rotation.y = Math.PI / 4;
-            const tassel = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-            tassel.position.set(0.35, 0.45, 0.15);
-            headGroup.add(capBase, capTop, tassel);
+            capTop.castShadow = true;
+            headGroup.add(capTop);
+
+            const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 0.38, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+            tassel.position.set(0.38, 0.48, 0.15);
+            headGroup.add(tassel);
 
             turtleGroup.add(headGroup);
-            islandGroup.add(turtleGroup);
-        }
+            turtleGroup.position.set(0, 0, 0.15);
+            scene.add(turtleGroup);
 
-        function buildClouds() {
-            const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-            for (let i = 0; i < 4; i++) {
-                const cloud = new THREE.Group();
-                for (let j = 0; j < 3; j++) {
-                    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.5 + Math.random() * 0.25, 10, 10), cloudMat);
-                    puff.position.set((j - 1) * 0.55, Math.random() * 0.2, 0);
-                    cloud.add(puff);
-                }
-                cloud.position.set(-6 + i * 4, 2.5 + Math.random() * 2, -4 - Math.random() * 3);
-                clouds.push({ mesh: cloud, speed: 0.15 + Math.random() * 0.15 });
-                scene.add(cloud);
-            }
-        }
-
-        function spawnConfettiBurst(count) {
-            const colors = [0xf43f5e, 0xfbbf24, 0x38bdf8, 0x4ade80, 0xa855f7];
-            const geo = new THREE.BoxGeometry(0.12, 0.12, 0.04);
-            for (let i = 0; i < count; i++) {
-                const mat = new THREE.MeshBasicMaterial({ color: colors[Math.floor(Math.random() * colors.length)] });
-                const mesh = new THREE.Mesh(geo, mat);
-                mesh.position.set(0, 2.0, 0.5);
-                const vx = (Math.random() - 0.5) * 6;
-                const vy = 3 + Math.random() * 4;
-                const vz = (Math.random() - 0.5) * 6;
-                confettiParticles.push({ mesh, vx, vy, vz, life: 2.0 });
-                scene.add(mesh);
-            }
-        }
-
-        /* =========================================================
-           5. INPUT & ANIMATION LOOP
-           ========================================================= */
-        function onPointerDown(e) {
-            isDragging = true;
-            previousMouseX = e.clientX;
-            checkTurtleClick(e.clientX, e.clientY);
-        }
-
-        function onTouchStart(e) {
-            if (e.touches.length === 1) {
-                isDragging = true;
-                previousMouseX = e.touches[0].clientX;
-                checkTurtleClick(e.touches[0].clientX, e.touches[0].clientY);
-            }
-        }
-
-        function onPointerMove(e) {
-            if (!isDragging) return;
-            const deltaX = e.clientX - previousMouseX;
-            targetRotationY += deltaX * 0.01;
-            previousMouseX = e.clientX;
-        }
-
-        function onTouchMove(e) {
-            if (!isDragging || e.touches.length !== 1) return;
-            const deltaX = e.touches[0].clientX - previousMouseX;
-            targetRotationY += deltaX * 0.01;
-            previousMouseX = e.touches[0].clientX;
-        }
-
-        function onPointerUp() {
-            isDragging = false;
-        }
-
-        function checkTurtleClick(clientX, clientY) {
-            pointer.x = (clientX / window.innerWidth) * 2 - 1;
-            pointer.y = -(clientY / window.innerHeight) * 2 + 1;
-            raycaster.setFromCamera(pointer, camera);
-            const intersects = raycaster.intersectObjects(turtleGroup.children, true);
-            if (intersects.length > 0) {
-                interactWithTurtle();
-            }
-        }
-
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            const isMobilePortrait = window.innerHeight > window.innerWidth;
-            if (isMobilePortrait) {
-                camera.position.set(0, 2.2, 11.5);
-                camera.lookAt(0, -1.5, 0);
-            } else {
-                camera.position.set(0, 3.0, 9.2);
-                camera.lookAt(0, -0.3, 0);
-            }
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        function animate() {
-            requestAnimationFrame(animate);
-            const delta = clock.getDelta();
-            const elapsed = clock.getElapsedTime();
-
-            // Smooth island rotation
-            currentRotationY += (targetRotationY - currentRotationY) * 0.1;
-            islandGroup.rotation.y = currentRotationY;
-
-            // Gentle floating island
-            islandGroup.position.y = Math.sin(elapsed * 1.2) * 0.1;
-
-            // Turtle Animations
-            if (turtleActionTimer > 0) {
-                turtleActionTimer -= delta;
-                if (turtleActionTimer <= 0) turtleAction = 'idle';
-            }
-
-            if (turtleAction === 'happy') {
-                turtleGroup.position.y = 0.1 + Math.abs(Math.sin(elapsed * 10)) * 0.45;
-                headGroup.rotation.x = Math.sin(elapsed * 12) * 0.15;
-                headGroup.rotation.z = Math.sin(elapsed * 10) * 0.1;
-            } else if (turtleAction === 'sad') {
-                turtleGroup.position.y = 0.1;
-                headGroup.rotation.z = Math.sin(elapsed * 18) * 0.18;
-                headGroup.rotation.x = 0.2;
-            } else {
-                // Idle gentle breathing
-                turtleGroup.position.y = 0.1;
-                headGroup.rotation.x = Math.sin(elapsed * 2) * 0.06;
-                headGroup.rotation.z = 0;
-            }
-
-            // Drift clouds
-            clouds.forEach(c => {
-                c.mesh.position.x += c.speed * delta;
-                if (c.mesh.position.x > 10) c.mesh.position.x = -10;
+            // Click vào canvas để tương tác với Thầy Rùa
+            container.addEventListener('click', () => {
+                sfxClick();
+                triggerTurtleAction('jump');
+                const tip = encouragingTips[Math.floor(Math.random() * encouragingTips.length)];
+                teacherSay(tip);
             });
 
-            // Update confetti particles
-            for (let i = confettiParticles.length - 1; i >= 0; i--) {
-                const p = confettiParticles[i];
-                p.vy -= 9.8 * delta; // gravity
-                p.mesh.position.x += p.vx * delta;
-                p.mesh.position.y += p.vy * delta;
-                p.mesh.position.z += p.vz * delta;
-                p.mesh.rotation.x += 5 * delta;
-                p.mesh.rotation.y += 5 * delta;
-                p.life -= delta;
-                if (p.life <= 0) {
-                    scene.remove(p.mesh);
-                    confettiParticles.splice(i, 1);
+            // Resize responsive
+            window.addEventListener('resize', () => {
+                const nw = container.clientWidth || 350;
+                const nh = container.clientHeight || 300;
+                camera.aspect = nw / nh;
+                camera.updateProjectionMatrix();
+                renderer.setSize(nw, nh);
+            });
+
+            animateThree();
+        }
+
+        function triggerTurtleAction(action) {
+            turtleAction = action;
+            actionTimer = action === 'celebrate' ? 1.5 : 0.9;
+        }
+
+        const clock = new THREE.Clock();
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+            const t = clock.getElapsedTime();
+            const dt = 0.016;
+
+            // Mây trôi nhẹ
+            clouds.forEach((c, i) => {
+                c.position.x += (i % 2 === 0 ? 0.004 : -0.003);
+                if (c.position.x > 5) c.position.x = -5;
+                if (c.position.x < -5) c.position.x = 5;
+            });
+
+            // Nháy mắt tự nhiên
+            const blink = Math.sin(t * 2.2) > 0.985;
+            leftEye.scale.y = blink ? 0.12 : 1;
+            rightEye.scale.y = blink ? 0.12 : 1;
+
+            // Animation hành động của Thầy Rùa
+            if (actionTimer > 0) {
+                actionTimer -= dt;
+                if (turtleAction === 'jump') {
+                    turtleGroup.position.y = Math.abs(Math.sin(actionTimer * Math.PI * 3.5)) * 0.65;
+                    rightArm.rotation.z = 0.9 + Math.sin(t * 20) * 0.4;
+                } else if (turtleAction === 'celebrate') {
+                    turtleGroup.position.y = Math.abs(Math.sin(t * 10)) * 0.4;
+                    turtleGroup.rotation.y = Math.sin(t * 8) * 0.25;
+                    leftArm.rotation.z = -0.8 - Math.sin(t * 15) * 0.4;
+                    rightArm.rotation.z = 0.8 + Math.sin(t * 15) * 0.4;
+                    headGroup.rotation.x = Math.sin(t * 12) * 0.18;
+                } else if (turtleAction === 'shake') {
+                    headGroup.rotation.y = Math.sin(t * 18) * 0.3;
                 }
+            } else {
+                turtleAction = 'idle';
+                turtleGroup.position.y *= 0.85;
+                turtleGroup.rotation.y = Math.sin(t * 0.8) * 0.08;
+                headGroup.position.y = 1.18 + Math.sin(t * 2.2) * 0.04;
+                headGroup.rotation.x = Math.sin(t * 1.4) * 0.04;
+                headGroup.rotation.y *= 0.85;
+                leftArm.rotation.z *= 0.85;
+                rightArm.rotation.z = 0.25 + Math.sin(t * 2.5) * 0.15;
             }
 
             renderer.render(scene, camera);
         }
 
-        window.onload = function() {
-            initThreeJS();
+        /* =========================================================
+           8. ĐIỀU HƯỚNG MÀN HÌNH
+           ========================================================= */
+        function hideAllScreens() {
+            stopExamTimer();
+            ['screen-home', 'screen-review', 'screen-fill25', 'screen-exam-menu', 'screen-exam'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                document.getElementById(id).classList.remove('flex');
+            });
+        }
+
+        function goHome() {
+            sfxClick();
+            hideAllScreens();
+            const home = document.getElementById('screen-home');
+            home.classList.remove('hidden');
+            home.classList.add('flex');
+            teacherSay("Chào em! Hãy chọn 'Ôn 50 Câu', 'Điền 25 Câu' hoặc 'Thi 10 Đề' nhé! 🐢");
+        }
+
+        /* =========================================================
+           9. CHẾ ĐỘ ÔN TẬP 50 CÂU (TRẮC NGHIỆM)
+           ========================================================= */
+        let curRevIdx = 0;
+        let revStreak = 0;
+        let revAnswered = false;
+
+        function startReviewMode() {
+            sfxClick();
+            curRevIdx = progress.reviewIndex || 0;
+            if (curRevIdx >= reviewQuestions.length) curRevIdx = 0;
+            hideAllScreens();
+            const scr = document.getElementById('screen-review');
+            scr.classList.remove('hidden');
+            scr.classList.add('flex');
+            renderReviewQuestion();
+            teacherSay("Mình cùng ôn tập 50 câu hỏi trắc nghiệm nào! Cố gắng nhé! 💪");
+        }
+
+        function renderReviewQuestion() {
+            const q = reviewQuestions[curRevIdx];
+            revAnswered = false;
+
+            document.getElementById('rev-topic').textContent = q.topic;
+            document.getElementById('rev-index').textContent = curRevIdx + 1;
+            document.getElementById('rev-score').textContent = progress.reviewScore || 0;
+            document.getElementById('rev-streak').textContent = revStreak;
+            document.getElementById('rev-progress-bar').style.width = `${((curRevIdx + 1) / reviewQuestions.length) * 100}%`;
+            document.getElementById('rev-question').textContent = q.q;
+
+            const svgBox = document.getElementById('rev-svg-box');
+            if (q.svg) {
+                svgBox.innerHTML = q.svg;
+                svgBox.classList.remove('hidden');
+                svgBox.classList.add('flex');
+            } else {
+                svgBox.classList.add('hidden');
+                svgBox.classList.remove('flex');
+            }
+
+            const fb = document.getElementById('rev-feedback');
+            fb.classList.add('hidden');
+
+            const optsDiv = document.getElementById('rev-options');
+            optsDiv.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+            q.opts.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "bubble-btn w-full text-left bg-white hover:bg-sky-50 border-2 border-slate-200 hover:border-sky-400 rounded-2xl p-3.5 font-bold text-slate-800 flex items-center gap-3 text-sm sm:text-base";
+                btn.innerHTML = `<span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 font-black flex items-center justify-center shrink-0">${letters[i]}</span><span>${opt}</span>`;
+                btn.onclick = () => selectReviewOption(i, btn);
+                optsDiv.appendChild(btn);
+            });
+
+            document.getElementById('btn-rev-prev').disabled = curRevIdx === 0;
+            document.getElementById('btn-rev-prev').style.opacity = curRevIdx === 0 ? '0.5' : '1';
+        }
+
+        function selectReviewOption(idx, clickedBtn) {
+            if (revAnswered) return;
+            revAnswered = true;
+            const q = reviewQuestions[curRevIdx];
+            const buttons = document.getElementById('rev-options').querySelectorAll('button');
+            const fb = document.getElementById('rev-feedback');
+
+            buttons.forEach((b, i) => {
+                b.disabled = true;
+                if (i === q.ans) {
+                    b.className = "w-full text-left bg-emerald-100 border-2 border-emerald-500 rounded-2xl p-3.5 font-extrabold text-emerald-900 flex items-center gap-3 text-sm sm:text-base";
+                }
+            });
+
+            if (idx === q.ans) {
+                sfxCorrect();
+                revStreak++;
+                progress.reviewScore = (progress.reviewScore || 0) + 10;
+                progress.stars += 1;
+                fb.className = "p-3.5 rounded-2xl text-sm sm:text-base font-bold border-2 bg-emerald-50 border-emerald-300 text-emerald-900";
+                fb.innerHTML = `✅ Chính xác! ${q.exp}`;
+                triggerTurtleAction('celebrate');
+                teacherSay("Giỏi quá! Đúng rồi đó em ơi! 🎉⭐");
+            } else {
+                sfxWrong();
+                revStreak = 0;
+                clickedBtn.className = "w-full text-left bg-rose-100 border-2 border-rose-400 rounded-2xl p-3.5 font-bold text-rose-900 flex items-center gap-3 text-sm sm:text-base";
+                fb.className = "p-3.5 rounded-2xl text-sm sm:text-base font-bold border-2 bg-rose-50 border-rose-300 text-rose-900";
+                fb.innerHTML = `💡 Chưa đúng rồi! Đáp án đúng là: <b>${q.opts[q.ans]}</b>.<br><span class="text-xs sm:text-sm font-semibold">${q.exp}</span>`;
+                triggerTurtleAction('shake');
+                teacherSay("Không sao đâu, đọc kỹ giải thích của thầy nhé! 🤗");
+            }
+
+            if (curRevIdx + 1 > progress.reviewedCount) {
+                progress.reviewedCount = curRevIdx + 1;
+            }
+            progress.reviewIndex = curRevIdx;
+            saveProgress();
+            document.getElementById('rev-score').textContent = progress.reviewScore;
+            document.getElementById('rev-streak').textContent = revStreak;
+            fb.classList.remove('hidden');
+        }
+
+        function nextReviewQuestion() {
+            sfxClick();
+            if (curRevIdx < reviewQuestions.length - 1) {
+                curRevIdx++;
+                progress.reviewIndex = curRevIdx;
+                saveProgress();
+                renderReviewQuestion();
+            } else {
+                sfxCelebrate();
+                triggerTurtleAction('celebrate');
+                teacherSay("Chúc mừng em đã hoàn thành cả 50 câu ôn tập! Tuyệt vời! 🏆");
+            }
+        }
+
+        function prevReviewQuestion() {
+            sfxClick();
+            if (curRevIdx > 0) {
+                curRevIdx--;
+                renderReviewQuestion();
+            }
+        }
+
+        function resetReviewConfirm() {
+            sfxClick();
+            curRevIdx = 0;
+            revStreak = 0;
+            progress.reviewIndex = 0;
+            progress.reviewScore = 0;
+            saveProgress();
+            renderReviewQuestion();
+            teacherSay("Mình bắt đầu ôn lại từ câu 1 nhé! 💪");
+        }
+
+        /* =========================================================
+           9B. CHẾ ĐỘ 25 CÂU ĐIỀN VÀO CHỖ TRỐNG (THEO TỪNG BÀI)
+           ========================================================= */
+        let currentFillFilter = 0; // 0 = Tất cả, 1..4 = Bài 1..4
+        let activeFillQuestions = [];
+
+        function openFill25Mode(filterLesson = 0) {
+            sfxClick();
+            currentFillFilter = filterLesson;
+            hideAllScreens();
+            const scr = document.getElementById('screen-fill25');
+            scr.classList.remove('hidden');
+            scr.classList.add('flex');
+            renderFill25Filters();
+            renderFill25Questions();
+            teacherSay("Luyện gõ chính xác từng từ để đi thi viết tay đạt điểm 10 nha em! ✏️");
+        }
+
+        function renderFill25Filters() {
+            const filters = [
+                { id: 0, label: "Tất cả (25 câu)" },
+                { id: 1, label: "Bài 1 (6 câu)" },
+                { id: 2, label: "Bài 2 (6 câu)" },
+                { id: 3, label: "Bài 3 (5 câu)" },
+                { id: 4, label: "Bài 4 (8 câu)" }
+            ];
+            const box = document.getElementById('fill25-filters');
+            box.innerHTML = '';
+            filters.forEach(f => {
+                const active = currentFillFilter === f.id;
+                const btn = document.createElement('button');
+                btn.className = `px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition ${active ? 'bg-orange-500 text-white border-orange-600 shadow' : 'bg-white text-slate-700 border-slate-200 hover:bg-orange-50'}`;
+                btn.textContent = f.label;
+                btn.onclick = () => {
+                    sfxClick();
+                    currentFillFilter = f.id;
+                    renderFill25Filters();
+                    renderFill25Questions();
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        function renderFill25Questions() {
+            activeFillQuestions = currentFillFilter === 0
+                ? fill25Questions
+                : fill25Questions.filter(q => q.lesson === currentFillFilter);
+
+            document.getElementById('fill25-result-box').classList.add('hidden');
+            document.getElementById('btn-submit-fill25').classList.remove('hidden');
+            document.getElementById('btn-retry-fill25').classList.add('hidden');
+
+            const list = document.getElementById('fill25-list');
+            list.innerHTML = '';
+            activeFillQuestions.forEach((q, idx) => {
+                const parts = q.text.split('___');
+                const isDone = progress.fill25Done && progress.fill25Done[q.id];
+                const card = document.createElement('div');
+                card.className = "bg-white p-3.5 rounded-2xl border-2 border-slate-200 shadow-sm";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-extrabold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">${q.topic}</span>
+                        ${isDone ? '<span class="text-[11px] font-extrabold text-emerald-700">✅ Đã làm đúng</span>' : ''}
+                    </div>
+                    <div class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">
+                        <span class="inline-block bg-amber-100 text-amber-800 font-black px-2 py-0.5 rounded-lg text-xs mr-1">Câu ${q.id}</span>
+                        ${parts[0]}
+                        <input id="fill25-input-${idx}" type="text" class="blank-input text-sm sm:text-base mx-1" placeholder="Điền chữ..." autocomplete="off">
+                        ${parts[1] || ''}
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <button onclick="showFill25Hint(${idx})" class="text-xs font-extrabold text-amber-600 hover:underline">💡 Xem gợi ý</button>
+                        <div id="fill25-hint-${idx}" class="hidden text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200"></div>
+                    </div>
+                    <div id="fill25-fb-${idx}" class="hidden mt-2 text-xs sm:text-sm font-bold p-2 rounded-xl"></div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function showFill25Hint(idx) {
+            sfxClick();
+            const q = activeFillQuestions[idx];
+            const el = document.getElementById(`fill25-hint-${idx}`);
+            el.textContent = `Gợi ý: ${q.hint}`;
+            el.classList.remove('hidden');
+        }
+
+        function submitFill25() {
+            let correctCount = 0;
+            const total = activeFillQuestions.length;
+            if (!progress.fill25Done) progress.fill25Done = {};
+
+            activeFillQuestions.forEach((q, idx) => {
+                const input = document.getElementById(`fill25-input-${idx}`);
+                const fb = document.getElementById(`fill25-fb-${idx}`);
+                const userRaw = input.value;
+                const userNorm = normalizeText(userRaw, false);
+                const userNoDia = normalizeText(userRaw, true);
+
+                const candidates = [q.ans, ...(q.alts || [])];
+                const isExact = candidates.some(c => normalizeText(c, false) === userNorm);
+                const isClose = !isExact && userNoDia.length > 0 && candidates.some(c => normalizeText(c, true) === userNoDia);
+
+                input.disabled = true;
+                fb.classList.remove('hidden');
+
+                if (isExact || isClose) {
+                    correctCount++;
+                    if (!progress.fill25Done[q.id]) {
+                        progress.fill25Done[q.id] = true;
+                        progress.stars += 1;
+                    }
+                    fb.className = isExact
+                        ? "mt-2 text-xs sm:text-sm font-bold p-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-300"
+                        : "mt-2 text-xs sm:text-sm font-bold p-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-300";
+                    fb.innerHTML = isExact
+                        ? `✅ Chính xác!`
+                        : `✨ Gần đúng chính tả! Đáp án mẫu: <b>${q.ans}</b>`;
+                } else {
+                    fb.className = "mt-2 text-xs sm:text-sm font-bold p-2 rounded-xl bg-rose-50 text-rose-800 border border-rose-300";
+                    fb.innerHTML = `❌ Chưa đúng. Đáp án mẫu: <b>${q.ans}</b>`;
+                }
+            });
+
+            saveProgress();
+
+            const box = document.getElementById('fill25-result-box');
+            const percent = Math.round((correctCount / total) * 100);
+            box.innerHTML = `
+                <div class="text-xl sm:text-2xl font-black ${percent >= 80 ? 'text-emerald-700' : 'text-orange-700'}">
+                    🎯 Kết quả: ${correctCount} / ${total} câu đúng (${percent}%)
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-slate-600 mt-1">
+                    ${percent === 100 ? 'Tuyệt vời ông mặt trời! Em thuộc làu hết rồi! 🎉⭐' : percent >= 70 ? 'Làm tốt lắm! Xem lại vài từ chưa đúng rồi thử lại nhé!' : 'Cố lên em nhé! Đọc kỹ đáp án mẫu để nhớ lâu hơn!'}
+                </div>
+            `;
+            box.classList.remove('hidden');
+            document.getElementById('btn-submit-fill25').classList.add('hidden');
+            document.getElementById('btn-retry-fill25').classList.remove('hidden');
+
+            if (percent >= 70) {
+                sfxCelebrate();
+                triggerTurtleAction('celebrate');
+                teacherSay(`Xuất sắc! Em làm đúng ${correctCount}/${total} câu điền từ! 🎉`);
+            } else {
+                sfxWrong();
+                triggerTurtleAction('shake');
+                teacherSay(`Em đúng ${correctCount}/${total} câu. Mình ôn lại các câu chưa đúng nhé! 💪`);
+            }
+        }
+
+        function retryFill25() {
+            sfxClick();
+            renderFill25Questions();
+        }
+
+        /* =========================================================
+           10. CHẾ ĐỘ THI THỬ - 10 ĐỀ ĐIỀN CHỮ (TỰ LUẬN)
+           ========================================================= */
+        let currentExam = null;
+        let examTimerInterval = null;
+        let examSeconds = 0;
+
+        function startExamTimer() {
+            stopExamTimer();
+            examSeconds = 0;
+            updateExamTimerUI();
+            examTimerInterval = setInterval(() => {
+                examSeconds++;
+                updateExamTimerUI();
+            }, 1000);
+        }
+
+        function stopExamTimer() {
+            if (examTimerInterval) {
+                clearInterval(examTimerInterval);
+                examTimerInterval = null;
+            }
+        }
+
+        function updateExamTimerUI() {
+            const m = String(Math.floor(examSeconds / 60)).padStart(2, '0');
+            const s = String(examSeconds % 60).padStart(2, '0');
+            const el = document.getElementById('exam-timer');
+            if (el) el.textContent = `${m}:${s}`;
+        }
+
+        function openExamMenu() {
+            sfxClick();
+            hideAllScreens();
+            const scr = document.getElementById('screen-exam-menu');
+            scr.classList.remove('hidden');
+            scr.classList.add('flex');
+
+            const grid = document.getElementById('exam-grid');
+            grid.innerHTML = '';
+            examSets.forEach(exam => {
+                const best = progress.examBest[exam.id];
+                const total = exam.questions.length;
+                const done = best !== undefined;
+                const btn = document.createElement('button');
+                btn.className = `bubble-btn p-4 rounded-2xl border-2 flex flex-col items-center gap-1 ${done ? 'bg-emerald-50 border-emerald-400 text-emerald-900' : 'bg-white border-sky-200 text-sky-900 hover:bg-sky-50'}`;
+                btn.innerHTML = `
+                    <span class="text-2xl">${done ? '🏅' : '📄'}</span>
+                    <span class="font-black text-base">${exam.title}</span>
+                    <span class="text-xs font-bold ${done ? 'text-emerald-700' : 'text-slate-500'}">${done ? `Cao nhất: ${best}/${total}` : `${total} câu điền chữ`}</span>
+                `;
+                btn.onclick = () => startExam(exam.id);
+                grid.appendChild(btn);
+            });
+            teacherSay("Chọn 1 trong 10 đề điền chữ để luyện viết tay cho bài thi nhé! ✍️");
+        }
+
+        function startExam(examId) {
+            sfxClick();
+            currentExam = examSets.find(e => e.id === examId);
+            if (!currentExam) return;
+
+            hideAllScreens();
+            const scr = document.getElementById('screen-exam');
+            scr.classList.remove('hidden');
+            scr.classList.add('flex');
+
+            document.getElementById('exam-title').textContent = currentExam.title;
+            document.getElementById('exam-result-box').classList.add('hidden');
+            document.getElementById('btn-submit-exam').classList.remove('hidden');
+            document.getElementById('btn-retry-exam').classList.add('hidden');
+
+            const list = document.getElementById('exam-questions-list');
+            list.innerHTML = '';
+            currentExam.questions.forEach((q, idx) => {
+                const parts = q.text.split('___');
+                const card = document.createElement('div');
+                card.className = "bg-white p-3.5 rounded-2xl border-2 border-slate-200 shadow-sm";
+                card.innerHTML = `
+                    <div class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">
+                        <span class="inline-block bg-sky-100 text-sky-800 font-black px-2 py-0.5 rounded-lg text-xs mr-1.5">Câu ${idx + 1}</span>
+                        ${parts[0]}
+                        <input id="exam-input-${idx}" type="text" class="blank-input text-sm sm:text-base mx-1" placeholder="Điền chữ..." autocomplete="off">
+                        ${parts[1] || ''}
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <button onclick="showExamHint(${idx})" class="text-xs font-extrabold text-amber-600 hover:underline">💡 Xem gợi ý</button>
+                        <div id="exam-hint-${idx}" class="hidden text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200"></div>
+                    </div>
+                    <div id="exam-fb-${idx}" class="hidden mt-2 text-xs sm:text-sm font-bold p-2 rounded-xl"></div>
+                `;
+                list.appendChild(card);
+            });
+            startExamTimer();
+            teacherSay(`Bắt đầu làm ${currentExam.title} nào! Cẩn thận chính tả nhé em! 🐢`);
+        }
+
+        function showExamHint(idx) {
+            sfxClick();
+            const q = currentExam.questions[idx];
+            const el = document.getElementById(`exam-hint-${idx}`);
+            el.textContent = `Gợi ý: ${q.hint}`;
+            el.classList.remove('hidden');
+        }
+
+        function normalizeText(str, removeDiacritics = false) {
+            let s = (str || '').toLowerCase().trim().replace(/\s+/g, ' ');
+            if (removeDiacritics) {
+                s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+            }
+            return s;
+        }
+
+        function submitExam() {
+            if (!currentExam) return;
+            stopExamTimer();
+            let correctCount = 0;
+            const total = currentExam.questions.length;
+
+            currentExam.questions.forEach((q, idx) => {
+                const input = document.getElementById(`exam-input-${idx}`);
+                const fb = document.getElementById(`exam-fb-${idx}`);
+                const userRaw = input.value;
+                const userNorm = normalizeText(userRaw, false);
+                const userNoDia = normalizeText(userRaw, true);
+
+                const candidates = [q.ans, ...(q.alts || [])];
+                const isExact = candidates.some(c => normalizeText(c, false) === userNorm);
+                const isClose = !isExact && userNoDia.length > 0 && candidates.some(c => normalizeText(c, true) === userNoDia);
+
+                input.disabled = true;
+                fb.classList.remove('hidden');
+
+                if (isExact) {
+                    correctCount++;
+                    fb.className = "mt-2 text-xs sm:text-sm font-bold p-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-300";
+                    fb.innerHTML = `✅ Chính xác!`;
+                } else if (isClose) {
+                    correctCount++;
+                    fb.className = "mt-2 text-xs sm:text-sm font-bold p-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-300";
+                    fb.innerHTML = `✨ Gần đúng chính tả! Đáp án mẫu: <b>${q.ans}</b>`;
+                } else {
+                    fb.className = "mt-2 text-xs sm:text-sm font-bold p-2 rounded-xl bg-rose-50 text-rose-800 border border-rose-300";
+                    fb.innerHTML = `❌ Chưa đúng. Đáp án mẫu: <b>${q.ans}</b>`;
+                }
+            });
+
+            const prevBest = progress.examBest[currentExam.id] || 0;
+            if (correctCount > prevBest) {
+                progress.stars += (correctCount - prevBest);
+                progress.examBest[currentExam.id] = correctCount;
+            }
+            saveProgress();
+
+            const box = document.getElementById('exam-result-box');
+            const percent = Math.round((correctCount / total) * 100);
+            box.innerHTML = `
+                <div class="text-2xl font-black ${percent >= 80 ? 'text-emerald-700' : 'text-sky-800'}">
+                    🎯 Kết quả: ${correctCount} / ${total} câu đúng (${percent}%)
+                </div>
+                <div class="text-sm font-bold text-slate-600 mt-1">
+                    ${percent === 100 ? 'Xuất sắc! Điểm 10 tuyệt đối! 🎉🏆' : percent >= 75 ? 'Rất tốt! Em chỉ cần chú ý thêm vài từ nữa thôi!' : 'Cố lên nhé! Xem lại đáp án mẫu rồi làm lại để nhớ lâu hơn!'}
+                </div>
+            `;
+            box.classList.remove('hidden');
+
+            document.getElementById('btn-submit-exam').classList.add('hidden');
+            document.getElementById('btn-retry-exam').classList.remove('hidden');
+
+            if (percent >= 75) {
+                sfxCelebrate();
+                triggerTurtleAction('celebrate');
+                teacherSay(`Tuyệt vời! Em đạt ${correctCount}/${total} câu trong ${currentExam.title}! 🎉`);
+            } else {
+                sfxWrong();
+                triggerTurtleAction('shake');
+                teacherSay(`Em đạt ${correctCount}/${total} câu. Mình xem lại đáp án mẫu rồi thử lại nhé! 💪`);
+            }
+        }
+
+        function retryCurrentExam() {
+            if (currentExam) startExam(currentExam.id);
+        }
+
+        /* =========================================================
+           11. KHỞI TẠO KHI TRANG TẢI XONG
+           ========================================================= */
+        window.onload = function () {
+            loadProgress();
+            initThreeScene();
         };
     </script>
 </body>
 </html>
+```
